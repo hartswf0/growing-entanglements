@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CCIM — Cross‑Cultural Interaction Model</title>
+<style>
+  :root{
+    --bg:#0b0f14;--ink:#e9eef5;--muted:#a6b3c2;--a:#4ea3ff;--b:#ff5b6e;--hy:#f0b93a;--conf:#111;--accent:#5cf2c8;
+    --panel:#0f141b;--panel-2:#141b24;--ring:#1a2430;--ok:#15c47e;--warn:#ffb020;--bad:#ff4d4d;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f8fb;--ink:#0c1220;--muted:#4c5666;--panel:#ffffff;--panel-2:#eef2f7;--ring:#e6ebf2}
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--ink); background:linear-gradient(180deg,var(--bg),#0b1017);
+  }
+  .wrap{display:grid; grid-template-rows:auto auto 1fr auto; gap:.75rem; padding:clamp(.5rem,1.5vw,1rem); max-width:1100px; margin-inline:auto}
+  header{display:flex; gap:.75rem; align-items:center; justify-content:space-between; padding:.75rem 1rem; background:var(--panel); border:1px solid var(--ring); border-radius:14px}
+  header .title{display:flex; align-items:center; gap:.75rem}
+  header .swatch{width:20px; height:20px; border-radius:50%; box-shadow:0 0 0 2px var(--ring) inset}
+  header .swatch.a{background:var(--a)}
+  header .swatch.b{background:var(--b)}
+  header .swatch.h{background:var(--hy)}
+  header .swatch.c{background:linear-gradient(45deg,var(--conf),#333)}
+  header .controls{display:flex; gap:.5rem; flex-wrap:wrap}
+  button, .chip{
+    appearance:none; border:1px solid var(--ring); background:var(--panel-2); color:var(--ink);
+    padding:.5rem .75rem; border-radius:12px; cursor:pointer; font-weight:600
+  }
+  button.primary{background:var(--accent); color:#041316; border-color:#0b3a2e}
+  button:active{transform:translateY(1px)}
+  .gridbar{display:grid; grid-template-columns:repeat(12,1fr); gap:.75rem}
+  .card{background:var(--panel); border:1px solid var(--ring); border-radius:14px; padding: .75rem .9rem}
+  .flex{display:flex; gap:1rem; align-items:center}
+  .row{display:flex; gap:1rem; flex-wrap:wrap; align-items:center}
+  .slider{display:grid; grid-template-columns:minmax(120px,1fr) 1fr auto; gap:.6rem; align-items:center}
+  input[type="range"]{width:100%}
+  .val{font-variant-numeric:tabular-nums; color:var(--muted); min-width:3ch; text-align:right}
+  .metrics{display:grid; grid-template-columns:repeat(5,1fr); gap:.5rem}
+  .metric{background:var(--panel); border:1px solid var(--ring); border-radius:12px; padding:.5rem .75rem}
+  .metric h4{font-size:.8rem; margin:.1rem 0 .25rem; color:var(--muted)}
+  .metric .n{font-size:1.15rem; font-weight:700}
+  canvas{width:100%; height:100%; display:block; background:var(--panel); border:1px solid var(--ring); border-radius:16px}
+  .board{position:relative}
+  .badge{position:absolute; top:.5rem; right:.5rem; background:#0006; backdrop-filter:blur(4px); padding:.25rem .5rem; border:1px solid var(--ring); border-radius:10px; font-size:.8rem}
+  .footer{opacity:.8; font-size:.85rem}
+  .legend{display:flex; gap:.7rem; flex-wrap:wrap}
+  .legend .item{display:flex; align-items:center; gap:.35rem; font-size:.85rem}
+  .dot{width:.85rem; height:.85rem; border-radius:50%; box-shadow:0 0 0 2px var(--ring) inset}
+  .dot.a{background:var(--a)}
+  .dot.b{background:var(--b)}
+  .dot.h{background:var(--hy)}
+  .dot.c{background:linear-gradient(45deg,#000,#444)}
+  @media (max-width:800px){
+    .gridbar{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div class="swatch a" title="Culture A"></div>
+        <div class="swatch b" title="Culture B"></div>
+        <div class="swatch h" title="Hybrid"></div>
+        <div class="swatch c" title="Conflict"></div>
+        <div>
+          <div style="font-weight:800">Cross‑Cultural Interaction Model (CCIM)</div>
+          <div style="font-size:.9rem; color:var(--muted)">Explorable ABM of cultural exchange, assimilation & conflict on a spatial grid</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="btnToggle" class="primary" aria-label="Play/Pause">⏸ Pause</button>
+        <button id="btnStep" aria-label="Step once">⏭ Step</button>
+        <button id="btnReset" aria-label="Reset">↺ Reset</button>
+        <span class="chip" id="seedChip" title="Random seed"></span>
+      </div>
+    </header>
+
+    <section class="gridbar">
+      <div class="card" style="grid-column: span 7">
+        <div class="row" style="margin-bottom:.25rem">
+          <strong>Policy Levers</strong>
+          <span class="chip" id="modeChip">von Neumann (4‑nbr)</span>
+        </div>
+        <div class="slider">
+          <label for="o">Trade Openness</label>
+          <input id="o" type="range" min="0" max="100" value="60" step="1" />
+          <div class="val"><span id="oVal">0.60</span></div>
+        </div>
+        <div class="slider">
+          <label for="a">Assimilation Pressure</label>
+          <input id="a" type="range" min="0" max="100" value="20" step="1" />
+          <div class="val"><span id="aVal">0.20</span></div>
+        </div>
+        <div class="slider">
+          <label for="c">Conflict Propensity</label>
+          <input id="c" type="range" min="0" max="100" value="15" step="1" />
+          <div class="val"><span id="cVal">0.15</span></div>
+        </div>
+        <details style="margin-top:.5rem">
+          <summary class="chip" style="display:inline-flex">Advanced: Cultural Dimensionality</summary>
+          <div class="slider" style="margin-top:.6rem">
+            <label for="f">Features (F)</label>
+            <input id="f" type="range" min="1" max="10" value="5" step="1" />
+            <div class="val"><span id="fVal">5</span></div>
+          </div>
+          <div class="slider">
+            <label for="q">Trait Values per Feature (Q)</label>
+            <input id="q" type="range" min="2" max="10" value="5" step="1" />
+            <div class="val"><span id="qVal">5</span></div>
+          </div>
+          <div class="slider">
+            <label for="spd">Update Rate (steps/sec)</label>
+            <input id="spd" type="range" min="1" max="120" value="30" step="1" />
+            <div class="val"><span id="spdVal">30</span></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" style="grid-column: span 5">
+        <strong>Metrics</strong>
+        <div class="metrics" style="margin-top:.5rem">
+          <div class="metric"><h4>Pure A</h4><div class="n" id="mA">0</div></div>
+          <div class="metric"><h4>Pure B</h4><div class="n" id="mB">0</div></div>
+          <div class="metric"><h4>Hybrid</h4><div class="n" id="mH">0</div></div>
+          <div class="metric"><h4>Conflict</h4><div class="n" id="mX">0</div></div>
+          <div class="metric"><h4>Diversity (H')</h4><div class="n" id="mE">0.00</div></div>
+        </div>
+        <div class="legend" style="margin-top:.6rem">
+          <div class="item"><span class="dot a"></span>Culture A</div>
+          <div class="item"><span class="dot b"></span>Culture B</div>
+          <div class="item"><span class="dot h"></span>Hybrid</div>
+          <div class="item"><span class="dot c"></span>Conflict</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="board card" style="min-height:50vh">
+      <canvas id="cv"></canvas>
+      <div class="badge" id="badge">25×25 · scale 1</div>
+    </section>
+
+    <section class="footer">
+      <div>
+        <strong>How it works:</strong> Each cell holds a cultural feature vector of length <em>F</em> with values in <em>Q</em>. Cells interact with neighbors. With probability <em>O×similarity</em> they exchange one differing trait (hybridization). With probability <em>A</em>, a dominant neighbor assimilates a minority. With probability <em>(1−O)×C×(1−similarity)</em>, a border conflict flares; conflicted cells pause exchange briefly.
+      </div>
+    </section>
+  </div>
+
+<script>
+(function(){
+  const cfg = { N: 25, cellPad: 0.07, conflictCool: 14, // frames
+                colorA: hexToRgb(getCSS('--a')), colorB: hexToRgb(getCSS('--b')), colorH: hexToRgb(getCSS('--hy')) };
+  const state = {
+    running: true,
+    seed: Math.floor(Math.random()*1e9) >>> 0,
+    stepRate: 30,
+    lastStep: 0,
+  };
+
+  // UI refs
+  const el = (id)=>document.getElementById(id);
+  const cv = el('cv'); const ctx = cv.getContext('2d',{alpha:false});
+  const oR = el('o'), aR = el('a'), cR = el('c'), fR = el('f'), qR = el('q'), spdR = el('spd');
+  const oV = el('oVal'), aV = el('aVal'), cV = el('cVal'), fV = el('fVal'), qV = el('qVal'), spdV = el('spdVal');
+  const mA = el('mA'), mB = el('mB'), mH = el('mH'), mX = el('mX'), mE = el('mE');
+  const btnToggle = el('btnToggle'), btnStep = el('btnStep'), btnReset = el('btnReset'), badge = el('badge'), seedChip = el('seedChip');
+
+  // PRNG — Mulberry32 for deterministic runs
+  function mulberry32(a){return function(){var t = a += 0x6D2B79F5; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14) >>> 0) / 4294967296;}}
+  let rand = mulberry32(state.seed);
+
+  seedChip.textContent = `seed ${state.seed}`;
+  seedChip.onclick = ()=>{ state.seed = (Math.random()*1e9)>>>0; rand = mulberry32(state.seed); seedChip.textContent = `seed ${state.seed}`; reset(); };
+
+  // Grid & agents
+  let F = +fR.value|0, Q = +qR.value|0;
+  let grid = [], conflict = [];
+
+  function makeVector(kind){ // kind: 'A'|'B'|"mix"
+    const v = new Int8Array(F);
+    for(let i=0;i<F;i++){
+      if(kind==='A') v[i]=0; else if(kind==='B') v[i]=Q-1; else v[i]=Math.floor(rand()*Q);
+    }
+    return v;
+  }
+
+  function initGrid(){
+    grid = new Array(cfg.N*cfg.N);
+    conflict = new Uint8Array(cfg.N*cfg.N); // 0 ok, >0 cooldown
+    const borderMix = 0.08; // 8% noise along center band
+    for(let y=0;y<cfg.N;y++){
+      for(let x=0;x<cfg.N;x++){
+        const i = idx(x,y);
+        const left = x < cfg.N/2;
+        const nearBorder = Math.abs(x - cfg.N/2) < 2 && rand() < (borderMix*1.5);
+        const isNoise = rand() < (borderMix * (left? (x/cfg.N) : (1-x/cfg.N)));
+        if(nearBorder || isNoise){
+          // sprinkle hybrids
+          grid[i] = {v:makeVector('mix')};
+        }else{
+          grid[i] = {v:makeVector(left?'A':'B')};
+        }
+      }
+    }
+  }
+
+  function reset(){
+    F = +fR.value|0; Q = +qR.value|0; rand = mulberry32(state.seed);
+    initGrid();
+  }
+
+  // Helpers
+  function idx(x,y){return y*cfg.N + x}
+  function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+  function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+  function hexToRgb(h){
+    const m = h.match(/[0-9a-f]{2}/gi); if(!m) return {r:0,g:0,b:0};
+    const [r,g,b]=m.map(s=>parseInt(s,16)); return {r,g,b};
+  }
+  function mix(a,b,t){return {r:a.r+(b.r-a.r)*t, g:a.g+(b.g-a.g)*t, b:a.b+(b.b-a.b)*t}}
+
+  // Similarity S_ij
+  function similarity(va,vb){ let s=0; for(let i=0;i<F;i++){ if(va[i]===vb[i]) s++; } return s/F }
+
+  // Dominance heuristic: majority in 8‑nbr region by pure endcaps (0 vs Q-1); hybrids add to both
+  function dominanceAt(x,y){
+    let a=0,b=0; const va = grid[idx(x,y)].v;
+    for(const [nx,ny] of nbrs(x,y,1)){
+      const vv = grid[idx(nx,ny)].v;
+      let scoreA=0, scoreB=0;
+      for(let i=0;i<F;i++){ if(vv[i]===0) scoreA++; else if(vv[i]===(Q-1)) scoreB++; }
+      if(scoreA>scoreB) a++; else if(scoreB>scoreA) b++; else {a+=.5; b+=.5}
+    }
+    return a>=b ? 'A' : 'B';
+  }
+
+  // Neighborhood (toggle 4‑nbr vs 8‑nbr with chip if desired later)
+  function* nbrs(x,y,mode=0){
+    if(mode===0){ // von Neumann
+      if(x>0) yield [x-1,y]; if(x<cfg.N-1) yield [x+1,y]; if(y>0) yield [x,y-1]; if(y<cfg.N-1) yield [x,y+1];
+    } else { // Moore
+      for(let yy=y-1; yy<=y+1; yy++) for(let xx=x-1; xx<=x+1; xx++) if(!(xx===x&&yy===y) && xx>=0&&yy>=0&&xx<cfg.N&&yy<cfg.N) yield [xx,yy];
+    }
+  }
+
+  // Interaction step
+  function step(){
+    const O = +oR.value/100, A = +aR.value/100, C = +cR.value/100;
+    // perform ~N*N/2 random pair trials per step for mixing intensity vs perf
+    const trials = Math.floor(cfg.N*cfg.N/2);
+    for(let t=0;t<trials;t++){
+      const x = Math.floor(rand()*cfg.N), y = Math.floor(rand()*cfg.N);
+      const i = idx(x,y);
+      if(conflict[i]>0){ conflict[i]--; continue; }
+      // pick a random neighbor (4‑nbr)
+      const options = [];
+      if(x>0) options.push([x-1,y]); if(x<cfg.N-1) options.push([x+1,y]); if(y>0) options.push([x,y-1]); if(y<cfg.N-1) options.push([x,y+1]);
+      const [nx,ny] = options[Math.floor(rand()*options.length)];
+      const j = idx(nx,ny);
+      if(conflict[j]>0){ conflict[j]--; continue; }
+
+      const va = grid[i].v, vb = grid[j].v;
+      const S = similarity(va,vb);
+
+      // Conflict chance at dissimilar borders when openness is low
+      if(rand() < (1-O)*C*(1-S)){
+        conflict[i] = cfg.conflictCool; conflict[j] = cfg.conflictCool;
+        continue;
+      }
+
+      // Assimilation by local dominance
+      const dom = dominanceAt(x,y);
+      if(rand() < A){
+        const target = dom==='A'? 0 : (Q-1);
+        // move one differing feature toward dominant endcap
+        for(let k=0;k<F;k++){
+          if((dom==='A' && va[k]!==0) || (dom==='B' && va[k]!==Q-1)){ va[k]=target; break; }
+        }
+        continue;
+      }
+
+      // Peaceful exchange / hybridization (Axelrod‑style pick a differing trait to copy)
+      const Pex = O * S;
+      if(rand() < Pex){
+        // collect differing indices
+        const diff = []; for(let k=0;k<F;k++){ if(va[k]!==vb[k]) diff.push(k); }
+        if(diff.length){ const pick = diff[Math.floor(rand()*diff.length)]; va[pick] = vb[pick]; }
+      }
+    }
+  }
+
+  // Rendering
+  function draw(){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pad = 8; // canvas border pad
+    const w = cv.clientWidth, h = Math.max(300, cv.clientHeight);
+    if(cv.width !== Math.floor(w*dpr) || cv.height !== Math.floor(h*dpr)){
+      cv.width = Math.floor(w*dpr); cv.height = Math.floor(h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    ctx.fillStyle = getCSS('--panel'); ctx.fillRect(0,0,cv.width,cv.height);
+
+    const availW = w - pad*2, availH = h - pad*2; // inner area
+    const cell = Math.floor(Math.min(availW/cfg.N, availH/cfg.N));
+    const ox = Math.floor((w - cell*cfg.N)/2), oy = Math.floor((h - cell*cfg.N)/2);
+    badge.textContent = `${cfg.N}×${cfg.N} · cell ${cell}`;
+
+    const gPad = cell*cfg.cellPad; const inner = cell - gPad*2;
+    for(let y=0;y<cfg.N;y++){
+      for(let x=0;x<cfg.N;x++){
+        const i = idx(x,y); const v = grid[i].v; const cx = ox + x*cell + gPad, cy = oy + y*cell + gPad;
+        // compute purity toward A(0) vs B(Q-1)
+        let aCount=0, bCount=0; for(let k=0;k<F;k++){ if(v[k]===0) aCount++; else if(v[k]===(Q-1)) bCount++; }
+        let t = 0.5; if(aCount+bCount>0) t = aCount/(aCount+bCount); // 0..1 bias toward A
+        const base = mix(cfg.colorB, cfg.colorA, t);
+        // hybridness: fraction not at endcaps -> blend toward hy color
+        let nonEnd=0; for(let k=0;k<F;k++){ if(v[k]!==0 && v[k]!==Q-1) nonEnd++; }
+        const hyT = nonEnd / F; const col = mix(base, cfg.colorH, hyT*0.85);
+
+        ctx.fillStyle = `rgb(${col.r|0},${col.g|0},${col.b|0})`;
+        ctx.fillRect(cx,cy,inner,inner);
+
+        if(conflict[i]>0){
+          // flashing border
+          const phase = (conflict[i] % 6) < 3; ctx.strokeStyle = phase? 'rgba(0,0,0,0.9)':'rgba(255,255,255,0.9)';
+          ctx.lineWidth = 2; ctx.strokeRect(cx+0.5,cy+0.5,inner-1,inner-1);
+        }
+      }
+    }
+  }
+
+  // Metrics
+  function metrics(){
+    let a=0,b=0,h=0,x=0;
+    const hist = new Map();
+    for(let y=0;y<cfg.N;y++){
+      for(let x1=0;x1<cfg.N;x1++){
+        const i = idx(x1,y), v = grid[i].v; if(conflict[i]>0){x++; continue;}
+        let isA=true, isB=true;
+        for(let k=0;k<F;k++){ if(v[k]!==0) isA=false; if(v[k]!==Q-1) isB=false; }
+        if(isA) a++; else if(isB) b++; else h++;
+        // entropy over feature patterns (bucketed by string key)
+        const key = Array.from(v).join(','); hist.set(key, (hist.get(key)||0)+1);
+      }
+    }
+    // Shannon entropy
+    let H=0, total = cfg.N*cfg.N; hist.forEach(n=>{ const p = n/total; H += -p*Math.log2(p) });
+    mA.textContent = a; mB.textContent = b; mH.textContent = h; mX.textContent = x; mE.textContent = H.toFixed(2);
+  }
+
+  // Controls
+  function updateLabels(){ oV.textContent = (+oR.value/100).toFixed(2); aV.textContent = (+aR.value/100).toFixed(2); cV.textContent = (+cR.value/100).toFixed(2); fV.textContent = F; qV.textContent = Q; spdV.textContent = state.stepRate }
+  oR.oninput = aR.oninput = cR.oninput = ()=>updateLabels();
+  fR.onchange = qR.onchange = ()=>{ F = +fR.value|0; Q = +qR.value|0; reset(); updateLabels(); };
+  spdR.oninput = ()=>{ state.stepRate = +spdR.value|0; updateLabels(); };
+
+  btnToggle.onclick = ()=>{ state.running=!state.running; btnToggle.textContent = state.running? '⏸ Pause' : '▶︎ Play'; };
+  btnStep.onclick = ()=>{ if(!state.running){ step(); draw(); metrics(); } };
+  btnReset.onclick = ()=>{ reset(); };
+
+  // Main loop
+  function loop(ts){
+    const now = ts || performance.now();
+    if(state.running){
+      const dt = now - state.lastStep; const interval = 1000/state.stepRate;
+      if(dt >= interval){ state.lastStep = now; step(); }
+    }
+    draw(); metrics(); requestAnimationFrame(loop);
+  }
+
+  // initial
+  reset(); updateLabels(); loop();
+
+  // Resize handling to keep canvas crisp
+  const ro = new ResizeObserver(()=>draw()); ro.observe(cv);
+})();
+</script>
+</body>
+</html>

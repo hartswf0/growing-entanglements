@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Watts–Strogatz Small‑World Network — Paper with Code</title>
+<style>
+:root{
+  --bg: #0b1017;           /* default: dark */
+  --panel: #111827;
+  --ink: #e5e7eb;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2:#f59e0b;
+  --good:#86efac;
+  --bad:#fca5a5;
+  --ring:#334155;
+}
+[data-theme="light"]{ --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --muted:#475569; --accent:#0ea5e9; --accent-2:#b45309; --ring:#cbd5e1; }
+[data-theme="paper"]{ --bg:#fcfbf7; --panel:#fffdf7; --ink:#1b1a18; --muted:#5c5a57; --accent:#0b6fae; --accent-2:#a75605; --ring:#e9e4d9; }
+
+html,body{ height:100%; }
+body{
+  margin:0; color:var(--ink); background:var(--bg);
+  font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Layout */
+.wrapper{ display:grid; grid-template-rows:auto 1fr auto; min-height:100svh; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); gap:12px; }
+.header, .footer{ background:var(--panel); border:1px solid var(--ring); border-radius:16px; padding:12px; }
+.main{ display:grid; grid-template-columns: 1fr; gap:12px; }
+@media (min-width: 960px){ .main{ grid-template-columns: 1.2fr 1fr; } }
+
+.card{ background:var(--panel); border:1px solid var(--ring); border-radius:16px; overflow:hidden; }
+.card h2, .card h3{ margin:0; padding:12px 14px; border-bottom:1px solid var(--ring); font-size: clamp(16px, 2vw, 18px); }
+.card .content{ padding:12px 14px; }
+small.mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; color: var(--muted); }
+
+/* Controls */
+.controls{ display:grid; grid-template-columns: 1fr; gap:10px; }
+.controls .row{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+.controls label{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; color:var(--muted); }
+.controls input[type="range"]{ width:100%; accent-color: var(--accent); }
+.controls input[type="number"],
+.controls input[type="text"],
+.controls select{
+  width:100%; background:transparent; color:var(--ink); border:1px solid var(--ring); border-radius:10px; padding:8px 10px; font-size:14px;
+}
+.controls button{ background:linear-gradient(180deg, var(--accent), color-mix(in oklab, var(--accent) 70%, black)); color:white; border:0; border-radius:12px; padding:10px 12px; font-weight:600; }
+.controls .ghost{ background:transparent; color:var(--ink); border:1px solid var(--ring); }
+
+/* Canvas area */
+.canvas-wrap{ position:relative; }
+#net{ display:block; width:100%; height: min(80vh, 680px); background:
+  radial-gradient(1200px 600px at 50% 0%, color-mix(in oklab, var(--panel) 85%, black) 0%, transparent 70%),
+  radial-gradient(900px 500px at 50% 100%, color-mix(in oklab, var(--panel) 85%, black) 0%, transparent 70%);
+}
+.legend{ position:absolute; left:12px; top:10px; display:flex; gap:10px; align-items:center; }
+.legend .dot{ width:10px; height:10px; border-radius:999px; }
+.legend .lab{ font-size:12px; color:var(--muted); }
+.badge{ display:inline-flex; align-items:center; gap:6px; border:1px solid var(--ring); padding:6px 10px; border-radius:999px; font-size:12px; }
+.badge .dot{ width:8px; height:8px; border-radius:999px; }
+
+/* Metrics grid */
+.kpis{ display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+@media (min-width:600px){ .kpis{ grid-template-columns: repeat(4, 1fr);} }
+.kpi{ border:1px dashed var(--ring); border-radius:14px; padding:10px; display:grid; gap:4px; }
+.kpi h4{ margin:0; font-size:12px; color:var(--muted); font-weight:600; }
+.kpi .val{ font-size: clamp(16px, 4vw, 22px); font-weight:800; letter-spacing: -0.01em; }
+.kpi .sub{ font-size:12px; color:var(--muted); }
+.kpi.ok .val{ color: var(--good); }
+.kpi.warn .val{ color: var(--bad); }
+
+.details details{ border-top:1px dashed var(--ring); padding-top:10px; margin-top:10px; }
+.details summary{ cursor:pointer; color:var(--accent); font-weight:700; }
+code, pre{ background: color-mix(in oklab, var(--panel) 70%, black); color: var(--ink); padding: 2px 6px; border-radius: 8px; }
+pre{ overflow:auto; padding:10px; border:1px solid var(--ring); }
+
+.footer{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.theme{ display:flex; gap:6px; }
+.theme button{ border:1px solid var(--ring); background:transparent; color:var(--ink); padding:6px 10px; border-radius:999px; }
+.theme button[aria-pressed="true"]{ background:var(--ring); }
+
+a{ color: var(--accent); text-decoration: none; }
+a:hover{ text-decoration: underline; }
+</style>
+</head>
+<body data-theme="dark">
+<div class="wrapper">
+  <header class="header">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:800; font-size: clamp(18px, 3.6vw, 28px); letter-spacing:-0.01em;">Watts–Strogatz Small‑World Network</div>
+        <div class="badge" id="regimeBadge"><span class="dot" id="regimeDot" style="background:var(--accent)"></span><span id="regimeLabel"> Evaluating…</span></div>
+        <div><small class="mono">“Paper with Code” — interactive, single‑file HTML (no deps). Drag the slider; the graph regenerates and metrics update in real time.</small></div>
+      </div>
+      <div class="theme" role="group" aria-label="Theme">
+        <button class="ghost" data-set-theme="dark" aria-pressed="true">Dark</button>
+        <button class="ghost" data-set-theme="light" aria-pressed="false">Light</button>
+        <button class="ghost" data-set-theme="paper" aria-pressed="false">Newspaper</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Left: Simulation -->
+    <section class="card">
+      <h2>Interactive Simulation</h2>
+      <div class="content">
+        <div class="controls" style="margin-bottom:10px;">
+          <div class="row">
+            <label>Nodes n
+              <input id="nInput" type="number" min="20" max="2000" step="1" value="100" />
+            </label>
+            <label>Neighbors k (even)
+              <input id="kInput" type="number" min="2" max="50" step="2" value="4" />
+            </label>
+          </div>
+          <label>Rewiring probability p: <strong><span id="pVal">0.00</span></strong>
+            <input id="pSlider" type="range" min="0" max="1" step="0.001" value="0" />
+          </label>
+          <div class="row">
+            <label>Seed
+              <input id="seedInput" type="text" value="auto" />
+            </label>
+            <div style="display:flex; gap:8px;"> 
+              <button id="randSeed" class="ghost">Randomize</button>
+              <button id="regen">Regenerate</button>
+            </div>
+          </div>
+          <div class="row">
+            <label>Edge rendering
+              <select id="edgeStyle">
+                <option value="auto">Auto (mix)</option>
+                <option value="all">All edges</option>
+                <option value="rewired">Only rewired</option>
+                <option value="ring">Only ring</option>
+              </select>
+            </label>
+            <div style="display:flex; gap:8px; align-items:center; justify-content:flex-end;">
+              <button id="dlPNG" class="ghost">Export PNG</button>
+              <button id="dlJSON" class="ghost">Export JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="net" width="800" height="600" aria-label="Network canvas" role="img"></canvas>
+          <div class="legend" aria-hidden="true">
+            <span class="badge"><span class="dot" style="background:var(--muted)"></span> ring edge</span>
+            <span class="badge"><span class="dot" style="background:var(--accent)"></span> rewired edge</span>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-top:12px;">
+          <div class="kpi" id="kpiL"><h4>Characteristic path length L</h4><div class="val" id="Lval">—</div><div class="sub">random baseline L<sub>rand</sub> ≈ <span id="Lrand">—</span> · <span class="mono" id="LRatio">—×</span></div></div>
+          <div class="kpi" id="kpiC"><h4>Clustering coefficient C</h4><div class="val" id="Cval">—</div><div class="sub">random baseline C<sub>rand</sub> ≈ <span id="Crand">—</span> · <span class="mono" id="CRatio">—×</span></div></div>
+          <div class="kpi"><h4>Average degree k</h4><div class="val" id="kNow">—</div><div class="sub">target k (input): <span id="kTarget">—</span></div></div>
+          <div class="kpi"><h4>Connected?</h4><div class="val" id="conn">—</div><div class="sub">components: <span id="comps">—</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Paper (summary) -->
+    <aside class="card">
+      <h2>Paper (concise)</h2>
+      <div class="content details">
+        <p><strong>Abstract.</strong> A Watts–Strogatz (WS) graph interpolates between a regular ring lattice (high clustering, long paths) and a random graph (low clustering, short paths) by rewiring each lattice edge with probability <em>p</em>. For small <em>p</em>, one obtains a <em>small‑world</em>: short characteristic path length <em>L</em> comparable to a random graph, while the clustering coefficient <em>C</em> remains much larger than random.</p>
+        <details open>
+          <summary>Algorithm (rewiring)</summary>
+          <ol>
+            <li>Start with <em>n</em> nodes on a ring; each node connects to its <em>k/2</em> nearest neighbors on both sides.</li>
+            <li>For each of the <em>k/2</em> clockwise neighbor sets of each node <em>i</em>, rewire edge <em>(i,j)</em> to <em>(i,r)</em> with probability <em>p</em>, where <em>r</em> is a random node not equal to <em>i</em> and not already adjacent to <em>i</em>.</li>
+            <li>Edges are undirected; duplicates and self‑loops are disallowed.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Metrics & small‑world test</summary>
+          <p>We compute:</p>
+          <ul>
+            <li><strong>L</strong>: average shortest‑path length (BFS from each node).</li>
+            <li><strong>C</strong>: mean local clustering (triangles among neighbors ÷ combinations).</li>
+          </ul>
+          <p>Random baselines: <span class="mono">L<sub>rand</sub> ≈ ln(n)/ln(k)</span>, <span class="mono">C<sub>rand</sub> ≈ k/n</span>. We label a graph “Small‑World” when <span class="mono">L / L<sub>rand</sub> ≤ 2</span> and <span class="mono">C / C<sub>rand</sub> ≥ 2</span>.</p>
+        </details>
+        <details>
+          <summary>Interpretation (what the slider does)</summary>
+          <p>
+            <em>p = 0:</em> regular lattice → long paths, high clustering. &nbsp; <em>0 &lt; p ≪ 1:</em> a few shortcuts collapse path lengths while barely changing local triangles → small‑world regime. &nbsp; <em>p → 1:</em> random graph → shortest paths, minimal clustering.
+          </p>
+        </details>
+        <details>
+          <summary>References (key)</summary>
+          <ol>
+            <li>Watts, D. J., & Strogatz, S. H. (1998). <em>Nature</em>, 393(6684), 440‑442. doi:10.1038/30918.</li>
+            <li>Scholarpedia: Small‑world network. (overview & definitions).</li>
+            <li>Telesford et al. (2011). The <em>ω</em> metric for small‑worldness. <em>Frontiers in Integrative Neuroscience</em>.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>POML prompt (source)</summary>
+<pre><code>&lt;poml&gt;
+  &lt;let name="abm_name"&gt;Watts-Strogatz Small-World Network Model&lt;/let&gt;
+  &lt;let name="num_nodes"&gt;100&lt;/let&gt;
+  &lt;let name="k_neighbors"&gt;4&lt;/let&gt;
+  ...
+&lt;/poml&gt;</code></pre>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <strong>Reproducibility.</strong> Set a seed or press <em>Randomize</em>. Exports include <span class="mono">nodes</span>, <span class="mono">edges</span>, metrics, and parameters.
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="badge"><span class="dot" style="background:var(--good)"></span> L close to random</span>
+      <span class="badge"><span class="dot" style="background:var(--accent-2)"></span> C ≫ random</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+/***************
+ * Utilities
+ ***************/
+const $ = (sel) => document.querySelector(sel);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Mulberry32 PRNG for reproducible rewiring
+function mulberry32(a){ return function(){ let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; } }
+function hashString(str){ let h = 2166136261 >>> 0; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+/***************
+ * Graph data model
+ ***************/
+function generateWS({n, k, p, seed}){
+  if (k % 2 !== 0) k += 1; // force even
+  k = clamp(k, 2, Math.min(n-2, 2*Math.floor((n-1)/2))); // avoid pathological
+  const rng = mulberry32(seed);
+
+  // adjacency as array of Sets for O(1) checks
+  const adj = Array.from({length:n}, () => new Set());
+  const edges = []; // {u,v, rewired:boolean}
+  const ringEdges = []; // indices of ring edges
+
+  // 1) ring lattice
+  const half = k/2;
+  for(let i=0;i<n;i++){
+    for(let s=1; s<=half; s++){
+      const j = (i + s) % n;
+      if(!adj[i].has(j)){
+        adj[i].add(j); adj[j].add(i);
+        edges.push({u:i, v:j, rewired:false});
+        ringEdges.push(edges.length-1);
+      }
+    }
+  }
+
+  // 2) rewiring (directed iteration over ring edges originating at i)
+  // We'll iterate the ringEdges in construction order and attempt to rewire the i->j endpoint
+  for(let idx=0; idx<ringEdges.length; idx++){
+    if(rng() >= p) continue; // keep
+    const eIndex = ringEdges[idx];
+    const {u:i, v:j} = edges[eIndex];
+    // We'll remove i-j and connect i-r with a non-neighbor r != i
+    // Note: ensure we rewire only once per original directed edge; our representation is undirected but okay.
+    // Pick r
+    let r, tries=0, maxTries=10*n; // guard
+    do{ r = Math.floor(rng()*n); tries++; } while((r===i || adj[i].has(r)) && tries<maxTries);
+    if(r===i || adj[i].has(r)) continue; // give up if unlucky
+    // remove i-j
+    adj[i].delete(j); adj[j].delete(i);
+    // add i-r
+    adj[i].add(r); adj[r].add(i);
+    // record: update the existing edge to new endpoint, mark rewired
+    edges[eIndex] = {u:i, v:r, rewired:true};
+  }
+
+  return {n, k, p, seed, adj, edges};
+}
+
+function connectedComponents(adj){
+  const n = adj.length; const seen = new Array(n).fill(false); const comps=[];
+  for(let i=0;i<n;i++) if(!seen[i]){ const q=[i]; seen[i]=true; const comp=[]; while(q.length){ const v=q.shift(); comp.push(v); for(const w of adj[v]) if(!seen[w]){ seen[w]=true; q.push(w);} } comps.push(comp); }
+  return comps;
+}
+
+function avgPathLength(adj){
+  const n = adj.length; let sum=0, pairs=0; let connected=true; 
+  for(let s=0; s<n; s++){
+    const dist = new Array(n).fill(-1); const q=[s]; dist[s]=0;
+    while(q.length){ const v=q.shift(); for(const w of adj[v]) if(dist[w]===-1){ dist[w]=dist[v]+1; q.push(w);} }
+    for(let t=s+1;t<n;t++){ if(dist[t]===-1){ connected=false; continue; } sum += dist[t]; pairs++; }
+  }
+  return { L: pairs? sum / pairs : Infinity, connected };
+}
+
+function clustering(adj){
+  const n = adj.length; let sumC=0, counted=0;
+  for(let v=0; v<n; v++){
+    const neigh = [...adj[v]]; const d = neigh.length; if(d<2) continue;
+    let links=0; // count edges among neighbors
+    for(let i=0;i<d;i++) for(let j=i+1;j<d;j++){ if(adj[neigh[i]].has(neigh[j])) links++; }
+    const possible = d*(d-1)/2; sumC += links/possible; counted++;
+  }
+  return counted? (sumC/counted) : 0;
+}
+
+/***************
+ * Layout & drawing
+ ***************/
+function makePositions(n, w, h){
+  const cx = w/2, cy=h/2; const R = Math.max(10, Math.min(cx, cy) - 28);
+  const pts = new Array(n);
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    pts[i] = { x: cx + R*Math.cos(a), y: cy + R*Math.sin(a) };
+  }
+  return pts;
+}
+
+function drawGraph(ctx, positions, edges, opts){
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+  ctx.save();
+  ctx.clearRect(0,0,ctx.canvas.width, ctx.canvas.height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // edges
+  const style = opts.edgeStyle;
+  for(const e of edges){
+    if(style==='rewired' && !e.rewired) continue;
+    if(style==='ring' && e.rewired) continue;
+    const p1 = positions[e.u], p2 = positions[e.v];
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    ctx.globalAlpha = e.rewired? 0.9 : 0.25;
+    ctx.lineWidth = e.rewired? 1.4*DPR : 1.0*DPR;
+    ctx.strokeStyle = e.rewired? getCSS('--accent') : getCSS('--muted');
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // nodes
+  const r = 4 * Math.max(1, (window.devicePixelRatio||1));
+  for(let i=0;i<positions.length;i++){
+    const p = positions[i];
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+    ctx.fillStyle = getCSS('--panel'); ctx.fill();
+    ctx.lineWidth = 1*DPR; ctx.strokeStyle = getCSS('--accent'); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function resizeCanvasToDisplaySize(canvas){
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+  const { width:cssW, height:cssH } = canvas.getBoundingClientRect();
+  const w = Math.round(cssW*DPR), h = Math.round(cssH*DPR);
+  if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; return true; }
+  return false;
+}
+
+function getCSS(varName){ return getComputedStyle(document.body).getPropertyValue(varName).trim(); }
+
+/***************
+ * Controller
+ ***************/
+const els = {
+  n: $('#nInput'), k: $('#kInput'), p: $('#pSlider'), pVal: $('#pVal'), seed: $('#seedInput'), randSeed: $('#randSeed'), regen: $('#regen'),
+  canvas: $('#net'), edgeStyle: $('#edgeStyle'),
+  Lval: $('#Lval'), Cval: $('#Cval'), Lrand: $('#Lrand'), Crand: $('#Crand'), LRatio: $('#LRatio'), CRatio: $('#CRatio'), kNow: $('#kNow'), kTarget: $('#kTarget'), conn: $('#conn'), comps: $('#comps'),
+  regimeDot: $('#regimeDot'), regimeLabel: $('#regimeLabel'), kpiL: $('#kpiL'), kpiC: $('#kpiC'), dlPNG: $('#dlPNG'), dlJSON: $('#dlJSON')
+};
+
+let state = { n: 100, k: 4, p: 0, seed: Date.now() >>> 0, graph:null, positions:[], stats:null, edgeStyle:'auto' };
+
+function setTheme(t){
+  document.body.setAttribute('data-theme', t);
+  for(const btn of document.querySelectorAll('[data-set-theme]')){
+    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-theme')===t));
+  }
+}
+
+document.querySelectorAll('[data-set-theme]').forEach(b=> b.addEventListener('click', ()=> setTheme(b.getAttribute('data-set-theme'))));
+
+function applyInputsToState(){
+  state.n = clamp(parseInt(els.n.value||'100',10), 20, 2000);
+  let kin = parseInt(els.k.value||'4',10); if(kin%2===1) kin+=1; state.k = clamp(kin, 2, Math.min(state.n-2, 50));
+  state.p = clamp(parseFloat(els.p.value||'0'), 0, 1);
+  els.pVal.textContent = state.p.toFixed(3);
+  const seedStr = (els.seed.value||'auto').trim();
+  state.seed = (seedStr==='auto')? (Date.now() >>> 0) : hashString(seedStr);
+  state.edgeStyle = els.edgeStyle.value;
+}
+
+function regen(){
+  applyInputsToState();
+  state.graph = generateWS({ n: state.n, k: state.k, p: state.p, seed: state.seed });
+  if(resizeCanvasToDisplaySize(els.canvas)){} // ensure pixel ratio
+  state.positions = makePositions(state.n, els.canvas.width, els.canvas.height);
+  computeAndRender();
+}
+
+function computeAndRender(){
+  // Components & stats
+  const comps = connectedComponents(state.graph.adj);
+  const {L, connected} = avgPathLength(state.graph.adj);
+  const C = clustering(state.graph.adj);
+  const kAvg = (2 * totalEdges(state.graph.adj)) / state.n;
+  const Lr = Math.log(state.n)/Math.log(Math.max(2, kAvg));
+  const Cr = kAvg / state.n;
+  const Lratio = Lr>0? (L / Lr) : Infinity;
+  const Cratio = Cr>0? (C / Cr) : Infinity;
+
+  state.stats = { L, C, Lr, Cr, Lratio, Cratio, connected, comps: comps.length, kAvg };
+  updateKPIs();
+  const ctx = els.canvas.getContext('2d');
+  drawGraph(ctx, state.positions, filteredEdges(state.graph.edges, state.edgeStyle), { edgeStyle: state.edgeStyle });
+}
+
+function totalEdges(adj){ let sum=0; for(const s of adj) sum += s.size; return sum/2; }
+function filteredEdges(edges, style){ if(style==='auto') return edges; if(style==='rewired') return edges.filter(e=>e.rewired); if(style==='ring') return edges.filter(e=>!e.rewired); return edges; }
+
+function updateKPIs(){
+  const s = state.stats; if(!s) return;
+  els.Lval.textContent = isFinite(s.L)? s.L.toFixed(2) : '∞';
+  els.Cval.textContent = s.C.toFixed(3);
+  els.Lrand.textContent = isFinite(s.Lr)? s.Lr.toFixed(2) : '—';
+  els.Crand.textContent = s.Cr.toFixed(3);
+  els.LRatio.textContent = isFinite(s.Lratio)? (s.Lratio.toFixed(2)+'×') : '—';
+  els.CRatio.textContent = isFinite(s.Cratio)? (s.Cratio.toFixed(2)+'×') : '—';
+  els.kNow.textContent = s.kAvg.toFixed(1);
+  els.kTarget.textContent = String(state.k);
+  els.conn.textContent = s.connected? 'Yes' : 'No';
+  els.comps.textContent = String(s.comps);
+
+  // Regime badge
+  let label = 'Transitional', color = getCSS('--accent');
+  if(state.p === 0){ label = 'Regular lattice'; color = getCSS('--muted'); }
+  else if(state.p > 0.6){ label = 'Random graph'; color = getCSS('--accent'); }
+  else {
+    // small-world if L close to random and C >> random
+    if(s.Lratio <= 2 && s.Cratio >= 2){ label = 'Small‑World'; color = getCSS('--good'); }
+  }
+  els.regimeLabel.textContent = label + `  (p = ${state.p.toFixed(3)})`;
+  els.regimeDot.style.background = color;
+
+  // KPI accenting
+  els.kpiL.classList.toggle('ok', s.Lratio <= 2);
+  els.kpiL.classList.toggle('warn', s.Lratio > 3);
+  els.kpiC.classList.toggle('ok', s.Cratio >= 2);
+  els.kpiC.classList.toggle('warn', s.Cratio < 1);
+}
+
+/***************
+ * Events
+ ***************/
+let debounce;
+els.p.addEventListener('input', ()=>{ clearTimeout(debounce); debounce = setTimeout(regen, 30); $('#pVal').textContent = parseFloat(els.p.value).toFixed(3); });
+els.n.addEventListener('change', regen);
+els.k.addEventListener('change', regen);
+els.edgeStyle.addEventListener('change', ()=>{ state.edgeStyle = els.edgeStyle.value; computeAndRender(); });
+els.seed.addEventListener('change', regen);
+els.randSeed.addEventListener('click', ()=>{ els.seed.value = 'auto'; regen(); });
+els.regen.addEventListener('click', regen);
+window.addEventListener('resize', ()=>{ if(resizeCanvasToDisplaySize(els.canvas)){ state.positions = makePositions(state.n, els.canvas.width, els.canvas.height); computeAndRender(); }});
+
+// Exports
+els.dlPNG.addEventListener('click', ()=>{
+  const a = document.createElement('a'); a.download = `ws_graph_p${state.p.toFixed(3)}.png`;
+  a.href = els.canvas.toDataURL('image/png'); a.click();
+});
+els.dlJSON.addEventListener('click', ()=>{
+  const data = {
+    params: { n: state.n, k: state.k, p: state.p, seed: state.seed },
+    metrics: state.stats,
+    edges: state.graph.edges,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = `ws_graph_p${state.p.toFixed(3)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
+});
+
+// Init
+(function init(){
+  // restore theme from prefers
+  const mqlDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches? 'light' : 'dark';
+  setTheme(mqlDark);
+  regen();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MASON RebeLand Model — Paper with Code (Interactive, Single‑File)</title>
+<style>
+  :root{
+    --bg:#0b1020;          /* ink-night */
+    --panel:#0f162e;       /* deep panel */
+    --muted:#1a2344;
+    --ink:#e6e8ef;         /* text */
+    --ink-dim:#aab0c7;
+    --accent:#6ee7ff;      /* cyan */
+    --accent-2:#a78bfa;    /* purple */
+    --good:#60a5fa;        /* blue */
+    --warn:#f59e0b;        /* amber */
+    --bad:#ef4444;         /* red */
+    --gov:#1d4ed8;         /* gov dark blue */
+    --civ:#93c5fd;         /* supportive civilian light blue */
+    --grid-gap:12px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f7fbff; --panel:#ffffff; --muted:#eff6ff; --ink:#0b1220; --ink-dim:#3b425c; }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font:500 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    color:var(--ink); background:linear-gradient(180deg, var(--bg), #0b1222 50%, var(--bg));
+  }
+  header{
+    position:sticky; top:0; z-index:5; backdrop-filter: blur(8px);
+    background: color-mix(in oklab, var(--bg) 85%, transparent);
+    border-bottom:1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  }
+  .wrap{max-width:1200px; margin:0 auto; padding:12px 16px}
+  h1{font:700 20px/1.25 ui-sans-serif, system-ui; letter-spacing:.2px; margin:0 0 6px}
+  .sub{color:var(--ink-dim); font-size:12.5px}
+
+  main{max-width:1200px; margin:16px auto; padding:0 16px; display:grid; gap:var(--grid-gap);
+       grid-template-columns: 1fr;}
+  @media (min-width:960px){
+    main{grid-template-columns: 340px 1fr;}
+  }
+
+  .panel{background:var(--panel); border:1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+         border-radius:14px; box-shadow: 0 8px 24px rgba(0,0,0,.25);}
+  .pad{padding:14px}
+  .section-title{font-weight:700; letter-spacing:.15px; margin:0 0 10px; font-size:14px; color:var(--accent)}
+  .controls .row{display:grid; grid-template-columns: 1fr auto; align-items:center; gap:10px; margin:10px 0}
+  .controls input[type="range"]{width:100%}
+  .val{font-variant-numeric:tabular-nums; color:var(--ink-dim)}
+  .buttons{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  button{border:1px solid color-mix(in oklab, var(--ink) 14%, transparent); background:linear-gradient(180deg, var(--muted), color-mix(in oklab, var(--panel) 80%, black)); color:var(--ink);
+         padding:8px 10px; border-radius:10px; font-weight:600; cursor:pointer}
+  button:hover{filter:brightness(1.05)}
+  button:active{transform:translateY(1px)}
+  .small{font-size:12px}
+  .pill{display:inline-block; padding:2px 8px; border-radius:999px; background:color-mix(in oklab, var(--accent) 20%, transparent); color:var(--accent)}
+
+  .sim{display:grid; gap:var(--grid-gap)}
+  .canvas-wrap{position:relative}
+  canvas{width:100%; height:auto; display:block; border-radius:10px; background: radial-gradient(80% 80% at 50% 35%, color-mix(in oklab, var(--muted) 95%, transparent) 0%, var(--panel) 60%);
+         border:1px solid color-mix(in oklab, var(--ink) 10%, transparent)}
+  .legend{display:flex; flex-wrap:wrap; gap:8px; color:var(--ink-dim); font-size:12px}
+  .legend .chip{display:inline-flex; align-items:center; gap:6px}
+  .dot{inline-size:12px; block-size:12px; border-radius:2px; background:var(--ink)}
+  .dot.gov{background:var(--gov)}
+  .dot.civ{background:var(--civ)}
+  .dot.ins{background:var(--bad)}
+  .dot.empty{background:transparent; border:1px dashed color-mix(in oklab, var(--ink) 30%, transparent)}
+
+  .metrics{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px}
+  .metric{background:linear-gradient(180deg, color-mix(in oklab, var(--muted) 80%, transparent), transparent); border:1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+          border-radius:10px; padding:8px 10px}
+  .metric h4{margin:0 0 4px; font-size:12px; color:var(--ink-dim); font-weight:700}
+  .metric .big{font:700 18px/1.1 ui-sans-serif; letter-spacing:.25px}
+  .spark{block-size:40px; inline-size:100%}
+
+  details{border:1px solid color-mix(in oklab, var(--ink) 10%, transparent); border-radius:10px; background:color-mix(in oklab, var(--panel) 92%, black)}
+  summary{cursor:pointer; padding:10px 12px; font-weight:700; color:var(--accent-2)}
+  details > .pad{padding: 0 12px 12px}
+
+  /* Paper layout */
+  .paper{padding:14px 16px 18px; display:grid; gap:12px}
+  .paper h2{font-size:18px; margin:4px 0 6px}
+  .paper h3{font-size:15px; margin:10px 0 6px; color:var(--accent)}
+  .cite{font-size:12px; color:var(--ink-dim)}
+  .ref{font-size:13px; color:var(--ink-dim)}
+  code.k{background:color-mix(in oklab, var(--muted) 70%, transparent); padding:1px 6px; border-radius:6px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px}
+
+  .footer{color:var(--ink-dim); font-size:12px; padding:8px 16px 20px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>MASON RebeLand — Interactive Paper with Code</h1>
+      <div class="sub">Cioffi‑Revilla & Rouleau (2010) • Agent‑Based Model of Politics, Environment, and Insurgency • This page is a live, simplified, didactic reimplementation.</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: Controls & Metrics -->
+    <section class="panel pad controls" aria-label="Controls">
+      <div class="section-title">Controls</div>
+
+      <div class="row"><label for="s">Institutional Strength</label><div class="val" id="sVal">0.70</div></div>
+      <input id="s" type="range" min="0" max="1" step="0.01" value="0.70" aria-label="Institutional Strength" />
+
+      <div class="row"><label for="f">Resource Fairness</label><div class="val" id="fVal">0.65</div></div>
+      <input id="f" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Resource Fairness" />
+
+      <div class="row"><label for="speed">Sim Speed</label><div class="val" id="speedVal">1×</div></div>
+      <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1" aria-label="Simulation Speed" />
+
+      <div class="buttons">
+        <button id="toggle">▶︎ Run</button>
+        <button id="step">Step</button>
+        <button id="reset">Reset</button>
+        <button id="seed" class="small">Reseed</button>
+        <button id="export" class="small">Export JSON</button>
+        <label class="small" style="display:inline-flex; align-items:center; gap:6px">
+          <input id="importFile" type="file" accept="application/json" style="display:none" />
+          <button id="importBtn" class="small" type="button">Import JSON</button>
+        </label>
+      </div>
+
+      <details style="margin-top:10px">
+        <summary>Advanced parameters</summary>
+        <div class="pad" style="display:grid; gap:8px; margin-top:8px">
+          <label>Vision radius r: <span class="val" id="rVal">1</span>
+            <input id="r" type="range" min="1" max="3" step="1" value="1" />
+          </label>
+          <label>Patrol effectiveness P: <span class="val" id="pVal">0.35</span>
+            <input id="p" type="range" min="0" max="1" step="0.01" value="0.35" />
+          </label>
+          <label>Recruitment factor R: <span class="val" id="rrVal">0.30</span>
+            <input id="rr" type="range" min="0" max="0.8" step="0.01" value="0.30" />
+          </label>
+          <label>Satisfaction threshold T: <span class="val" id="tVal">0.45</span>
+            <input id="t" type="range" min="0" max="1" step="0.01" value="0.45" />
+          </label>
+          <label>Weights α,β,γ: <span class="val" id="wVal">0.55, 0.45, 0.80</span></label>
+          <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:8px">
+            <input id="wa" type="range" min="0" max="1" step="0.01" value="0.55" />
+            <input id="wb" type="range" min="0" max="1" step="0.01" value="0.45" />
+            <input id="wg" type="range" min="0" max="1" step="0.01" value="0.80" />
+          </div>
+          <label>Shock frequency: <span class="val" id="shockVal">0.00</span>
+            <input id="shock" type="range" min="0" max="0.05" step="0.005" value="0.00" />
+          </label>
+          <div class="small" style="color:var(--ink-dim)">Tip: Higher <b>P</b> + <b>S</b> suppresses insurgents; lower <b>F</b> raises inequality and recruitment pressure.</div>
+        </div>
+      </details>
+
+      <div class="section-title" style="margin-top:14px">Legend</div>
+      <div class="legend">
+        <span class="chip"><span class="dot gov"></span> Government</span>
+        <span class="chip"><span class="dot civ"></span> Civilian (support)</span>
+        <span class="chip"><span class="dot ins"></span> Insurgent (pulses)</span>
+        <span class="chip"><span class="dot empty"></span> Empty terrain</span>
+      </div>
+
+      <div class="section-title" style="margin-top:14px">Live metrics</div>
+      <div class="metrics">
+        <div class="metric"><h4>Stability Index</h4><div class="big" id="stabVal">—</div><canvas class="spark" id="sparkStab" width="200" height="40" aria-label="Stability sparkline"></canvas></div>
+        <div class="metric"><h4>Insurgents %</h4><div class="big" id="insPct">—</div><canvas class="spark" id="sparkIns" width="200" height="40" aria-label="Insurgents sparkline"></canvas></div>
+        <div class="metric"><h4>Civilian sat. μ</h4><div class="big" id="satMean">—</div><canvas class="spark" id="sparkSat" width="200" height="40" aria-label="Satisfaction sparkline"></canvas></div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT: Simulation & Paper -->
+    <section class="sim">
+      <div class="panel pad">
+        <div class="section-title">Interactive territory</div>
+        <div class="canvas-wrap">
+          <canvas id="grid" width="750" height="750" aria-label="Grid simulation canvas" role="img"></canvas>
+        </div>
+        <div class="small" style="color:var(--ink-dim); margin-top:8px">Tap/Click a cell to inspect. Pinch/zoom via browser zoom if needed. Grid size: 25×25.</div>
+      </div>
+
+      <article class="panel paper" aria-label="Paper">
+        <h2>Abstract</h2>
+        <p>
+          This page presents a compact, didactic reimplementation of key <em>mechanisms</em> from the MASON RebeLand model (Cioffi‑Revilla & Rouleau, 2010) in a web‑native, single‑file format. Our aim is instructional: to enable immediate exploration of how institutional strength (<code class="k">S</code>) and resource distribution fairness (<code class="k">F</code>) co‑determine civilian satisfaction, insurgent recruitment, and regime stability through local interactions.
+        </p>
+
+        <h3>Model sketch</h3>
+        <p>
+          We represent a polity as a 25×25 territory populated by <strong>civilians</strong>, <strong>insurgents</strong>, <strong>government units</strong>, and <strong>empty terrain</strong>. Civilians compute a local satisfaction score \(\text{Sat}_i\) from national parameters and neighborhood conditions; low satisfaction increases the probability of insurgent recruitment; government presence suppresses insurgents and raises effective resources. Though simplified, these components reproduce qualitative regimes—stable, oscillatory, and failing—reported in prior work.
+        </p>
+
+        <h3>Core equations</h3>
+        <p>
+          Civilian satisfaction for cell <em>i</em> is
+          <span class="cite">\(\displaystyle \text{Sat}_i = \alpha S + \beta F - \gamma D_i\)</span>,
+          where the local difficulty term \(D_i\) blends resource scarcity and insurgent pressure, offset by nearby government presence:
+        </p>
+        <p class="cite">\(\displaystyle D_i = k_1 (1 - R_i) + k_2 I_i - k_3 G_i\)</p>
+        <p>
+          with \(R_i \in [0,1]\) the local resource level, \(I_i\) the insurgent neighbor fraction, and \(G_i\) the government neighbor fraction. A civilian with \(\text{Sat}_i < T\) joins insurgents with probability \(p_{\to I} = R\,\frac{T-\text{Sat}_i}{T}\) (clipped to [0,1]). An insurgent adjacent to government converts to civilian with probability \(p_{\to C} = P\,S\). Government increments nearby resources proportional to \(F\).
+        </p>
+
+        <h3>Stability index</h3>
+        <p>
+          We report a composite stability metric \(\mathcal{S} = \tfrac{1}{2}(1 - \rho_I) + \tfrac{1}{2}\,\overline{\text{Sat}}\_+\), where \(\rho_I\) is the insurgent share and \(\overline{\text{Sat}}\_+\) rescales mean civilian satisfaction above the threshold \(T\) to \([0,1]\). This is a pedagogical indicator rather than a calibrated statistic.
+        </p>
+
+        <h3>Use</h3>
+        <p>
+          Adjust <strong>Institutional Strength</strong> and <strong>Resource Fairness</strong> and observe immediate changes in insurgent spread (pulsing red), civilian hues (blue→gray with disaffection), and the stability sparkline. Use <em>Advanced parameters</em> to probe sensitivity. Export/Import supports reproducible classroom exercises.
+        </p>
+
+        <h3>Limitations</h3>
+        <p>
+          This code emphasizes clarity over realism: agents do not physically move; parameters are not calibrated to a specific country; environmental shocks are stylized; civilian heterogeneity is limited. See the cited works for full MASON RebeLand architecture, including explicit polity structures and socio‑natural dynamics.
+        </p>
+
+        <h3>References</h3>
+        <p class="ref">
+          Cioffi‑Revilla, C., & Rouleau, M. (2010). MASON RebeLand: An Agent‑Based Model of Politics, Environment, and Insurgency. <em>International Studies Review</em>, 12(1), 31–52. DOI: <a href="https://doi.org/10.1111/j.1468-2486.2009.00934.x" target="_blank" rel="noopener">10.1111/j.1468-2486.2009.00934.x</a>.
+        </p>
+        <p class="ref">
+          Luke, S., Cioffi‑Revilla, C., Panait, L., Sullivan, K. (2005). MASON: A Java Multi‑Agent Simulation Environment. <em>Simulation</em>, 81(7), 517–527.
+        </p>
+        <p class="ref">
+          Gurr, T. R. (1968). <em>Why Men Rebel</em>. Princeton University Press. Collier & Hoeffler (2004); Kalyvas (2006) for related theories of civil conflict.
+        </p>
+
+        <div class="cite">This page is released under CC‑BY 4.0 for teaching & research. Cite the original authors above.</div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    Built as a self‑contained artifact (no dependencies). Keyboard: <span class="pill">Space</span> run/pause, <span class="pill">.</span> step, <span class="pill">r</span> reset.
+  </footer>
+
+<script>
+(function(){
+  // ---------- Utilities ----------
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}};
+  function makeRNG(seed){ return mulberry32(seed>>>0); }
+  function lerp(a,b,t){return a+(b-a)*t}
+  const TAU = Math.PI*2;
+
+  // ---------- Model parameters (defaults) ----------
+  const N = 25;               // grid size
+  const SIZE = N*N;
+  const TYPES = { EMPTY:0, CIV:1, INS:2, GOV:3 };
+  let params = {
+    S: 0.70,                  // institutional strength [0,1]
+    F: 0.65,                  // resource fairness [0,1]
+    r: 1,                     // vision radius
+    P: 0.35,                  // patrol effectiveness
+    R: 0.30,                  // recruitment factor
+    T: 0.45,                  // satisfaction threshold
+    wa: 0.55,                 // alpha
+    wb: 0.45,                 // beta
+    wg: 0.80,                 // gamma
+    shock: 0.00,              // random shock frequency per step
+    k1: 0.8, k2: 0.9, k3: 0.6 // difficulty weights
+  };
+
+  // ---------- State ----------
+  let rng = makeRNG(0xC0FFEE);
+  let tick = 0;
+  let running = false;
+  let speed = 1; // 1x
+
+  const grid = new Int8Array(SIZE);    // type per cell
+  const resL = new Float32Array(SIZE); // resource level per cell [0,1]
+  const satC = new Float32Array(SIZE); // last computed satisfaction (for civilians)
+
+  // History for sparklines
+  const histLen = 160;
+  const hStab = new Float32Array(histLen).fill(NaN);
+  const hIns = new Float32Array(histLen).fill(NaN);
+  const hSat = new Float32Array(histLen).fill(NaN);
+
+  // ---------- Initialization ----------
+  function reseed(){ rng = makeRNG((Math.random()*1e9)>>>0); }
+
+  function reset(){
+    tick = 0;
+    // ratios
+    const civRatio = 0.85, insRatio = 0.05, govRatio = 0.10;
+    // random assign types
+    for(let i=0;i<SIZE;i++){
+      const u = rng();
+      if(u < insRatio){ grid[i] = TYPES.INS; }
+      else if(u < insRatio + govRatio){ grid[i] = TYPES.GOV; }
+      else if(u < insRatio + govRatio + civRatio){ grid[i] = TYPES.CIV; }
+      else grid[i] = TYPES.EMPTY;
+      // resource field: mix of uniform baseline and variance modulated by fairness
+      const base = 0.6; // baseline
+      const varAmp = lerp(0.45, 0.05, params.F); // low F -> high variance
+      resL[i] = clamp(base + (rng()*2-1)*varAmp, 0, 1);
+    }
+    // clear sat and history
+    satC.fill(0);
+    hStab.fill(NaN); hIns.fill(NaN); hSat.fill(NaN);
+  }
+
+  function idx(x,y){ return y*N + x; }
+
+  function forNbrs(x,y,r,fn){
+    for(let dy=-r; dy<=r; dy++){
+      for(let dx=-r; dx<=r; dx++){
+        if(dx===0 && dy===0) continue;
+        const nx = x+dx, ny = y+dy;
+        if(nx<0||ny<0||nx>=N||ny>=N) continue;
+        fn(nx,ny, idx(nx,ny));
+      }
+    }
+  }
+
+  // ---------- Update step ----------
+  const nextGrid = new Int8Array(SIZE);
+  const nextRes = new Float32Array(SIZE);
+
+  function step(){
+    tick++;
+    // diffuse resources a bit; fairness pulls toward mean
+    let meanRes = 0; for(let i=0;i<SIZE;i++) meanRes += resL[i]; meanRes/=SIZE;
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        let acc = resL[i], cnt=1;
+        forNbrs(x,y,1,(nx,ny,j)=>{acc += resL[j]; cnt++;});
+        let nb = acc/cnt;
+        // diffusion and fairness homogenization
+        nextRes[i] = clamp( lerp(resL[i], nb, 0.15) + (meanRes - resL[i])*(params.F*0.05), 0,1);
+      }
+    }
+
+    // optional random shocks reduce resources locally
+    if(params.shock>0 && rng()<params.shock){
+      const cx = (rng()*N)|0, cy = (rng()*N)|0, rad = 2 + ((rng()*3)|0);
+      for(let y=Math.max(0,cy-rad); y<Math.min(N,cy+rad+1); y++){
+        for(let x=Math.max(0,cx-rad); x<Math.min(N,cx+rad+1); x++){
+          const d2 = (x-cx)*(x-cx)+(y-cy)*(y-cy);
+          if(d2<=rad*rad){
+            const i = idx(x,y);
+            nextRes[i] = Math.max(0, nextRes[i] - 0.35*rng());
+          }
+        }
+      }
+    }
+
+    // compute nextGrid based on interactions
+    nextGrid.set(grid);
+
+    // Precompute neighbor densities for speed
+    const insFrac = new Float32Array(SIZE);
+    const govFrac = new Float32Array(SIZE);
+
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        let ins=0, gov=0, civ=0, tot=0;
+        forNbrs(x,y,params.r,(nx,ny,j)=>{
+          tot++; const t = grid[j];
+          if(t===TYPES.INS) ins++; else if(t===TYPES.GOV) gov++; else if(t===TYPES.CIV) civ++;
+        });
+        const norm = Math.max(1, tot);
+        insFrac[i] = ins/norm; govFrac[i] = gov/norm;
+      }
+    }
+
+    // Pass 1: compute satisfaction & civilian transitions
+    let civSatSum=0, civCount=0, insCount=0;
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        const t = grid[i];
+        const Ri = nextRes[i];
+        const Di = params.k1*(1-Ri) + params.k2*insFrac[i] - params.k3*govFrac[i];
+        const Sat = clamp(params.wa*params.S + params.wb*params.F - params.wg*Di, 0, 1);
+        satC[i] = Sat;
+        if(t===TYPES.CIV){
+          civSatSum += Sat; civCount++;
+          if(Sat < params.T){
+            const pJoin = clamp(params.R*((params.T - Sat)/(Math.max(1e-6, params.T))), 0, 1);
+            if(rng() < pJoin){ nextGrid[i] = TYPES.INS; }
+          }
+        } else if(t===TYPES.INS){
+          insCount++;
+        }
+      }
+    }
+
+    // Pass 2: insurgent suppression + recruitment pressure
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        const t = grid[i];
+        if(t===TYPES.INS){
+          // suppression if any gov neighbor
+          if(govFrac[i]>0){
+            const pSupp = clamp(params.P * params.S, 0, 1);
+            if(rng()<pSupp){ nextGrid[i] = TYPES.CIV; satC[i] = Math.max(satC[i], params.T + 0.1); }
+          } else {
+            // recruit neighbors with low satisfaction
+            forNbrs(x,y,params.r,(nx,ny,j)=>{
+              if(grid[j]===TYPES.CIV){
+                const Satj = satC[j];
+                if(Satj < params.T && rng()< params.R*0.15 * (1 - Satj)){
+                  nextGrid[j] = TYPES.INS;
+                }
+              }
+            });
+          }
+        }
+      }
+    }
+
+    // Pass 3: government resource provision (boost resources nearby)
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        if(grid[i]===TYPES.GOV){
+          forNbrs(x,y,params.r,(nx,ny,j)=>{
+            nextRes[j] = clamp(nextRes[j] + 0.02*params.F, 0,1);
+          });
+        }
+      }
+    }
+
+    // Commit
+    grid.set(nextGrid);
+    resL.set(nextRes);
+
+    // Metrics
+    const fracIns = insCount/Math.max(1, (SIZE));
+    const meanSat = civCount? (civSatSum/civCount) : 0;
+    const satPlus = (params.T>=1)? 0 : clamp((meanSat - params.T)/(1-params.T), 0, 1);
+    const stab = clamp(0.5*(1 - fracIns) + 0.5*satPlus, 0, 1);
+    shiftPush(hIns, fracIns);
+    shiftPush(hSat, meanSat);
+    shiftPush(hStab, stab);
+
+    // UI
+    document.getElementById('insPct').textContent = (fracIns*100).toFixed(1)+"%";
+    document.getElementById('satMean').textContent = meanSat.toFixed(3);
+    document.getElementById('stabVal').textContent = stab.toFixed(3);
+
+    draw();
+    drawSpark('sparkIns', hIns, 0,1);
+    drawSpark('sparkSat', hSat, 0,1);
+    drawSpark('sparkStab', hStab, 0,1);
+  }
+
+  function shiftPush(arr, v){
+    for(let i=1;i<arr.length;i++) arr[i-1] = arr[i];
+    arr[arr.length-1] = v;
+  }
+
+  // ---------- Rendering ----------
+  const cvs = document.getElementById('grid');
+  const ctx = cvs.getContext('2d');
+
+  function draw(){
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0,0,w,h);
+    const cell = Math.floor(Math.min(w, h)/N);
+    const padX = Math.floor((w - cell*N)/2), padY = Math.floor((h - cell*N)/2);
+
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        const t = grid[i];
+        const x0 = padX + x*cell;
+        const y0 = padY + y*cell;
+        let fill;
+        if(t===TYPES.CIV){
+          // map satisfaction -> hue/lightness (blue→gray)
+          const Sat = satC[i];
+          const hue = 210; // blue
+          const l = lerp(35, 72, Sat); // lower sat = darker
+          const s = lerp(5, 82, Sat);
+          fill = `hsl(${hue} ${s}% ${l}%)`;
+        } else if(t===TYPES.INS){
+          // pulsing red
+          const pulse = 0.6 + 0.4*Math.sin((tick*0.25 + (x*3+y*5))%TAU);
+          fill = `hsl(0 85% ${lerp(35, 60, pulse)}%)`;
+        } else if(t===TYPES.GOV){
+          fill = '#1d4ed8';
+        } else {
+          // empty terrain tinted by resource level
+          const Ri = resL[i];
+          const hue = 200, s=20;
+          const l = lerp(12, 22, Ri);
+          fill = `hsl(${hue} ${s}% ${l}%)`;
+        }
+        ctx.fillStyle = fill;
+        ctx.fillRect(x0, y0, cell-1, cell-1);
+      }
+    }
+
+    // grid lines subtle
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for(let y=0;y<=N;y++){
+      const yy = Math.floor(padY + y*cell) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padX+0.5, yy); ctx.lineTo(padX + N*cell + 0.5, yy); ctx.stroke();
+    }
+    for(let x=0;x<=N;x++){
+      const xx = Math.floor(padX + x*cell) + 0.5;
+      ctx.beginPath(); ctx.moveTo(xx, padY+0.5); ctx.lineTo(xx, padY + N*cell + 0.5); ctx.stroke();
+    }
+  }
+
+  function drawSpark(id, arr, lo, hi){
+    const c = document.getElementById(id); const g = c.getContext('2d');
+    g.clearRect(0,0,c.width,c.height);
+    // axis baseline
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, c.height-0.5); g.lineTo(c.width, c.height-0.5); g.stroke();
+    // line
+    g.beginPath(); let started=false;
+    for(let i=0;i<arr.length;i++){
+      const v = arr[i]; if(!Number.isFinite(v)) continue;
+      const x = i/(arr.length-1) * c.width;
+      const y = (1 - (clamp(v,lo,hi)-lo)/(hi-lo)) * (c.height-2) + 1;
+      if(!started){ g.moveTo(x,y); started=true; } else g.lineTo(x,y);
+    }
+    g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+    g.lineWidth = 2; g.stroke();
+  }
+
+  // ---------- Interaction ----------
+  function syncLabels(){
+    sVal.textContent = params.S.toFixed(2);
+    fVal.textContent = params.F.toFixed(2);
+    speedVal.textContent = (speed.toFixed(2)).replace(/\.00$/,'') + '×';
+    rVal.textContent = params.r;
+    pVal.textContent = params.P.toFixed(2);
+    rrVal.textContent = params.R.toFixed(2);
+    tVal.textContent = params.T.toFixed(2);
+    wVal.textContent = `${params.wa.toFixed(2)}, ${params.wb.toFixed(2)}, ${params.wg.toFixed(2)}`;
+    shockVal.textContent = params.shock.toFixed(3);
+  }
+
+  // Handle canvas cell inspection
+  cvs.addEventListener('click', (e)=>{
+    const rect = cvs.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (cvs.width/rect.width);
+    const y = (e.clientY - rect.top) * (cvs.height/rect.height);
+    const cell = Math.floor(Math.min(cvs.width, cvs.height)/N);
+    const padX = Math.floor((cvs.width - cell*N)/2), padY = Math.floor((cvs.height - cell*N)/2);
+    const gx = Math.floor((x - padX)/cell), gy = Math.floor((y - padY)/cell);
+    if(gx<0||gy<0||gx>=N||gy>=N) return;
+    const i = idx(gx,gy);
+    const typestr = ['Empty','Civilian','Insurgent','Government'][grid[i]] || 'Unknown';
+    const msg = `(${gx},${gy}) — ${typestr}\nResource: ${resL[i].toFixed(3)}\nSatisfaction: ${satC[i].toFixed(3)}`;
+    // lightweight tooltip via alert for portability
+    if(navigator.vibrate) try{navigator.vibrate(6)}catch{};
+    window.setTimeout(()=>alert(msg), 0);
+  });
+
+  // Resize canvas to device pixel ratio
+  function resize(){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const box = cvs.getBoundingClientRect();
+    cvs.width = Math.floor(box.width * dpr);
+    cvs.height = Math.floor(box.width * dpr); // square
+    draw();
+    drawSpark('sparkIns', hIns, 0,1);
+    drawSpark('sparkSat', hSat, 0,1);
+    drawSpark('sparkStab', hStab, 0,1);
+  }
+  new ResizeObserver(resize).observe(cvs);
+  window.addEventListener('orientationchange', ()=> setTimeout(resize, 200));
+
+  // ---------- Controls wiring ----------
+  const byId = id=>document.getElementById(id);
+  const s = byId('s'), f = byId('f'), speedSl = byId('speed');
+  const sVal = byId('sVal'), fVal = byId('fVal'), speedVal = byId('speedVal');
+  const rSl = byId('r'), pSl = byId('p'), rrSl = byId('rr'), tSl = byId('t');
+  const waSl = byId('wa'), wbSl = byId('wb'), wgSl = byId('wg');
+  const shockSl = byId('shock');
+  const rVal = byId('rVal'), pVal = byId('pVal'), rrVal = byId('rrVal'), tVal = byId('tVal'), wVal = byId('wVal'), shockVal = byId('shockVal');
+
+  function addSlide(el, fn){ el.addEventListener('input', fn); el.addEventListener('change', fn); }
+
+  addSlide(s, ()=>{ params.S = +s.value; syncLabels(); });
+  addSlide(f, ()=>{ params.F = +f.value; syncLabels(); });
+  addSlide(speedSl, ()=>{ speed = +speedSl.value; syncLabels(); });
+  addSlide(rSl, ()=>{ params.r = +rSl.value|0; syncLabels(); });
+  addSlide(pSl, ()=>{ params.P = +pSl.value; syncLabels(); });
+  addSlide(rrSl, ()=>{ params.R = +rrSl.value; syncLabels(); });
+  addSlide(tSl, ()=>{ params.T = +tSl.value; syncLabels(); });
+  addSlide(waSl, ()=>{ params.wa = +waSl.value; syncLabels(); });
+  addSlide(wbSl, ()=>{ params.wb = +wbSl.value; syncLabels(); });
+  addSlide(wgSl, ()=>{ params.wg = +wgSl.value; syncLabels(); });
+  addSlide(shockSl, ()=>{ params.shock = +shockSl.value; syncLabels(); });
+
+  byId('toggle').addEventListener('click', ()=>{ running=!running; byId('toggle').textContent = running? '❚❚ Pause' : '▶︎ Run'; });
+  byId('step').addEventListener('click', ()=>{ running=false; byId('toggle').textContent='▶︎ Run'; step(); });
+  byId('reset').addEventListener('click', ()=>{ reset(); draw(); });
+  byId('seed').addEventListener('click', ()=>{ reseed(); reset(); });
+
+  // Export / Import
+  byId('export').addEventListener('click', ()=>{
+    const payload = { N, params, grid: Array.from(grid), resL: Array.from(resL), tick };
+    const blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'rebeland_state.json'; a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  const importFile = byId('importFile');
+  byId('importBtn').addEventListener('click', ()=> importFile.click());
+  importFile.addEventListener('change', (e)=>{
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader(); reader.onload = ()=>{
+      try{
+        const payload = JSON.parse(reader.result);
+        if(payload.N===N && payload.grid && payload.resL){
+          Object.assign(params, payload.params||{});
+          for(let i=0;i<SIZE;i++){ grid[i]=payload.grid[i]|0; resL[i]=+payload.resL[i]; }
+          tick = payload.tick|0; satC.fill(0);
+          // sync sliders to params
+          s.value=params.S; f.value=params.F; speedSl.value=speed; rSl.value=params.r; pSl.value=params.P; rrSl.value=params.R; tSl.value=params.T; waSl.value=params.wa; wbSl.value=params.wb; wgSl.value=params.wg; shockSl.value=params.shock;
+          syncLabels(); draw();
+          alert('State imported.');
+        } else alert('Invalid state file.');
+      }catch(err){ alert('Failed to parse JSON.'); }
+    };
+    reader.readAsText(file);
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e)=>{
+    if(e.key===' '){ e.preventDefault(); running=!running; byId('toggle').textContent = running? '❚❚ Pause' : '▶︎ Run'; }
+    else if(e.key==='.') { e.preventDefault(); running=false; byId('toggle').textContent='▶︎ Run'; step(); }
+    else if(e.key.toLowerCase()==='r'){ reset(); draw(); }
+  });
+
+  // ---------- Main loop ----------
+  let last=0, acc=0;
+  function loop(ts){
+    const dt = Math.min(64, ts - last); last = ts; acc += dt * speed;
+    const msPerStep = 160; // ~6.25 fps at 1×
+    while(acc >= msPerStep){ if(running) step(); acc -= msPerStep; }
+    requestAnimationFrame(loop);
+  }
+
+  // Boot
+  syncLabels(); reseed(); reset(); resize(); draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

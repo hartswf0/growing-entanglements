@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>IRUBA (Insurgency Resource‑Utilization Battle) — Paper with Code</title>
+<style>
+  :root{
+    --bg:#0b0e12; --fg:#e7ecf3; --muted:#9aa7b7; --ink:#0b0e12; --card:#12161d; --panel:#171c24; --accent:#5eead4; --warn:#f59e0b; --danger:#ef4444; --ok:#22c55e; --blue:#2563eb; --grid:#202635;
+    --cell-edge:#1c2230; --civ:#2ecc71; --civ-angry:#ef4444; --mil:#334155; --mil-bright:#1d4ed8; --ins:#ff7a1a; --ins-dark:#b45309; --terrain-urban:#1f2937; --terrain-rural:#16202b; --terrain-mountain:#111827; --terrain-road:#0f172a;
+  }
+  @media (prefers-color-scheme:light){
+    :root{ --bg:#f7f9fc; --fg:#0b0e12; --muted:#4b5563; --card:#ffffff; --panel:#ffffff; --grid:#e5e7eb; --cell-edge:#e5e7eb; --mil:#90a4ae; --mil-bright:#2563eb; --ins:#fb923c; --ins-dark:#b45309; --terrain-urban:#eef2f7; --terrain-rural:#edf6ff; --terrain-mountain:#e9edf5; --terrain-road:#dfe7f3; }
+  }
+  *, *::before, *::after{ box-sizing:border-box }
+  html,body{ height:100% }
+  body{ margin:0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, ui-sans-serif; color:var(--fg); background:var(--bg); }
+  .safe{ padding: max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),12px) max(env(safe-area-inset-left),12px); }
+  header{ display:flex; gap:.75rem; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)); position:sticky; top:0; z-index:20; backdrop-filter:saturate(1.2) blur(8px); border-bottom:1px solid rgba(255,255,255,.06); }
+  .brand{ display:flex; gap:.75rem; align-items:center; }
+  .mark{ width:28px; height:28px; border-radius:8px; background:conic-gradient(from 0deg, var(--blue) 0 120deg, var(--warn) 120deg 240deg, var(--ok) 240deg 360deg); box-shadow:0 2px 6px rgba(0,0,0,.25) inset; position:relative }
+  .mark::after{ content:""; position:absolute; inset:5px; border-radius:6px; background:var(--bg); box-shadow:0 0 0 2px var(--grid) inset; }
+  h1.title{ margin:0; font-size: clamp(16px, 3.5vw, 22px); font-weight:700; letter-spacing:.2px }
+  .controls{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap }
+  .btn{ -webkit-tap-highlight-color: transparent; cursor:pointer; border:0; border-radius:12px; padding:8px 12px; font-weight:600; background:var(--panel); color:var(--fg); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 1px 10px rgba(0,0,0,.08); }
+  .btn:active{ transform:translateY(1px) }
+  .btn.primary{ background:var(--blue); color:white }
+  .btn.warn{ background:var(--danger); color:white }
+  .grid{ display:grid; grid-template-columns: minmax(0,1fr); gap:12px; }
+  @media (min-width:900px){ .grid{ grid-template-columns: 1.3fr .9fr } }
+  .card{ background:var(--card); border:1px solid var(--grid); border-radius:16px; padding:12px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+  .canvas-wrap{ position:relative; aspect-ratio:1 / 1; width:100%; background:var(--panel); border-radius:12px; overflow:hidden; }
+  canvas#world{ width:100%; height:100%; display:block; }
+  .legend{ display:flex; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .key{ display:flex; align-items:center; gap:6px }
+  .sw{ width:14px; height:14px; border-radius:4px; box-shadow:0 0 0 1px var(--cell-edge) inset }
+  .panel{ display:grid; gap:10px }
+  .row{ display:grid; gap:8px; grid-template-columns: 1fr auto; align-items:center }
+  .row label{ font-weight:600; font-size:14px }
+  .row output{ font-variant-numeric: tabular-nums; color:var(--muted) }
+  .slider{ display:flex; align-items:center; gap:10px }
+  input[type=range]{ width:100%; accent-color: var(--blue) }
+  .metrics{ display:grid; grid-template-columns: repeat(2,1fr); gap:8px }
+  .metric{ background:var(--panel); border:1px solid var(--grid); padding:8px; border-radius:10px }
+  .metric b{ font-variant-numeric: tabular-nums; font-size:16px }
+  .bar{ height:6px; background:var(--grid); border-radius:999px; overflow:hidden; margin-top:6px }
+  .bar>i{ display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--danger), var(--warn)); transition:width .25s ease }
+  details.paper{ background:var(--card); border:1px solid var(--grid); border-radius:16px; padding:14px; }
+  details.paper>summary{ cursor:pointer; font-weight:700; font-size:16px; list-style:none; }
+  details.paper>summary::-webkit-details-marker{ display:none }
+  details.paper[open]{ box-shadow: 0 8px 32px rgba(0,0,0,.12) }
+  .paper-body{ padding-top:10px; display:grid; gap:12px; max-height:50vh; overflow:auto }
+  .paper-body h2{ font-size:16px; margin:8px 0 4px; }
+  .paper-body p, .paper-body li{ color:var(--muted) }
+  .twocol{ columns: 320px 2; column-gap: 24px }
+  .muted{ color:var(--muted) }
+  .small{ font-size:12px }
+  .row .mini{ display:flex; gap:6px }
+  .mini input{ width:66px }
+  .fine{ font-size:12px; color:var(--muted) }
+  .footer{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between }
+  .link{ color:var(--blue); text-decoration:none }
+  .sep{ height:1px; background:var(--grid); margin:6px 0 }
+</style>
+</head>
+<body>
+<header class="safe">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <h1 class="title">IRUBA — Insurgency Resource‑Utilization Battle (Paper with Code)</h1>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnStep" title="Advance one tick">Step</button>
+    <button class="btn primary" id="btnPlay">Play</button>
+    <button class="btn warn" id="btnReset">Reset</button>
+  </div>
+</header>
+<main class="safe grid" id="app">
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="world" width="800" height="800" aria-label="IRUBA simulation grid"></canvas>
+    </div>
+    <div class="legend" style="margin-top:10px">
+      <span class="key"><span class="sw" style="background:linear-gradient(180deg, var(--civ), var(--civ-angry));"></span> Civilian (green→red = anger)</span>
+      <span class="key"><span class="sw" style="background:var(--mil-bright);"></span> Military</span>
+      <span class="key"><span class="sw" style="background:var(--ins);"></span> Insurgent</span>
+      <span class="key"><span class="sw" style="background:var(--terrain-road);"></span> Road</span>
+      <span class="key"><span class="sw" style="background:var(--terrain-urban);"></span> Urban</span>
+      <span class="key"><span class="sw" style="background:var(--terrain-rural);"></span> Rural</span>
+      <span class="key"><span class="sw" style="background:var(--terrain-mountain);"></span> Mountain</span>
+    </div>
+  </section>
+  <aside class="card panel">
+    <div class="row">
+      <label for="rngSeed">Seed</label>
+      <div class="mini">
+        <input id="rngSeed" type="number" min="0" max="999999" value="1234"/>
+        <button class="btn" id="btnReseed">Reseed</button>
+      </div>
+    </div>
+    <div class="row">
+      <label for="speed">Speed</label>
+      <div class="slider"><input id="speed" type="range" min="0" max="100" value="60"/><output id="speedOut">60 ms/tick</output></div>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <label for="collat">Military Collateral Damage Aversion</label>
+      <div class="slider"><input id="collat" type="range" min="0" max="100" value="70"/><output id="collatOut">0.70</output></div>
+    </div>
+    <div class="row">
+      <label for="recruit">Insurgent Recruitment Focus</label>
+      <div class="slider"><input id="recruit" type="range" min="0" max="100" value="50"/><output id="recruitOut">0.50</output></div>
+    </div>
+    <div class="sep"></div>
+    <div class="metrics">
+      <div class="metric"><div class="muted">Tick</div><b id="mTick">0</b></div>
+      <div class="metric"><div class="muted">Conflict Intensity</div><b id="mCI">0.00</b><div class="bar"><i id="barCI"></i></div></div>
+      <div class="metric"><div class="muted">Civilians</div><b id="mCiv">0</b></div>
+      <div class="metric"><div class="muted">Angry Civilians</div><b id="mAngry">0</b><div class="bar"><i id="barAngry"></i></div></div>
+      <div class="metric"><div class="muted">Military</div><b id="mMil">0</b></div>
+      <div class="metric"><div class="muted">Insurgents</div><b id="mIns">0</b></div>
+      <div class="metric"><div class="muted">Collateral Events</div><b id="mCollat">0</b></div>
+      <div class="metric"><div class="muted">Insurg. Resources</div><b id="mRes">0.00</b><div class="bar"><i id="barRes"></i></div></div>
+    </div>
+    <div class="footer fine">
+      <span>⚠️ Research toy — stylized dynamics for learning. Do not operationalize.</span>
+      <div>
+        <button class="btn" id="btnExport">Export JSON</button>
+        <label class="btn" for="fileImport" title="Import a previously exported JSON">Import<input id="fileImport" type="file" accept="application/json" hidden/></label>
+      </div>
+    </div>
+  </aside>
+  <section class="card" style="grid-column:1 / -1">
+    <details class="paper" open>
+      <summary>About this model – Abstract, Design & References</summary>
+      <div class="paper-body twocol">
+        <div>
+          <h2>Abstract</h2>
+          <p>IRUBA is a didactic, mobile‑friendly simulation of insurgency/counterinsurgency dynamics on a 25×25 grid. It instantiates three agent classes—<em>civilians</em> (with internal <strong>anger</strong> and <strong>fear</strong> states), <em>military</em>, and <em>insurgents</em>—interacting over simple terrain (urban, rural, mountain, road). Two central levers expose key trade‑offs: <strong>Military Collateral Damage Aversion</strong> (caution in operations) and <strong>Insurgent Recruitment Focus</strong> (effort allocated to recruiting vs. attacking). The simulation visualizes emergent patterns and aggregates (angry civilians, force levels, collateral events, a composite Conflict Intensity index).</p>
+          <h2>Design lineage</h2>
+          <p>This web build is inspired by Doran’s IRUBA concept for meso‑scale guerrilla warfare modeling and related ABMs in civil violence and political conflict. We emphasize <em>transparency of levers</em> and <em>immediate feedback</em> over fidelity. Core ideas: population dispositions, collateral damage feedbacks, recruitment thresholds, and capacity/intelligence trade‑offs.</p>
+          <h2>Agent rules (simplified)</h2>
+          <ul>
+            <li><strong>Military</strong>: patrol toward insurgent density; if adjacent to insurgents, attempts suppression (removal). Each action risks <em>collateral</em> on adjacent civilians with probability inversely proportional to aversion; collateral increases anger.</li>
+            <li><strong>Insurgents</strong>: allocate behavior by <em>Recruitment Focus</em> R. With probability R, try to recruit adjacent civilians (probability scales with civilian anger and insurgent resources). With probability 1−R, seek and attack adjacent military; success raises insurgent resources and civilian fear nearby.</li>
+            <li><strong>Civilians</strong>: anger and fear decay slowly; fear increases near any armed actors; anger increases with collateral. Highly angry civilians are more recruitable.</li>
+          </ul>
+          <h2>Metrics</h2>
+          <p>We track counts of military, insurgents, angry civilians (anger ≥ 0.6), collateral events, insurgent resources, and a composite <em>Conflict Intensity</em> index (a smoothed blend of mean anger and recent events).</p>
+          <h2>Limitations</h2>
+          <p>Stylized dynamics (<span class="small">homogeneous agents; simplified intelligence/capacity; schematic terrain</span>). This is a learning tool—not a forecasting instrument.</p>
+        </div>
+        <div>
+          <h2>Use</h2>
+          <ol>
+            <li>Press <strong>Play</strong> and adjust sliders; effects are immediate.</li>
+            <li>Tap <strong>Step</strong> to advance one tick or <strong>Reset</strong> for a new seeded world.</li>
+            <li><strong>Export</strong> to save state; <strong>Import</strong> to resume.</li>
+          </ol>
+          <h2>Parameters</h2>
+          <ul>
+            <li><strong>Collateral Damage Aversion</strong> ∈ [0,1] — higher reduces accidental harm but may slow suppression.</li>
+            <li><strong>Recruitment Focus</strong> ∈ [0,1] — higher increases recruiting attempts; lower biases toward attacks.</li>
+          </ul>
+          <h2>References</h2>
+          <p class="small">Key sources underpinning this educational build include Doran’s IRUBA paper and adjacent literature on civil violence ABMs and conflict dynamics.</p>
+          <ul class="small">
+            <li>Doran, J. E. (2005). <em>Iruba: An Agent‑Based Model of the Guerrilla War Process</em>. ESSA 2005 pre‑proceedings.</li>
+            <li>Epstein, J. M. (2002). Modeling civil violence. <em>PNAS</em>.</li>
+            <li>Luke, S. et al. (2005). MASON multiagent toolkit.</li>
+            <li>Christia, F. (2012). <em>Alliance Formation in Civil Wars</em>.</li>
+          </ul>
+          <h2>Ethics</h2>
+          <p class="small">This interface avoids operational detail and intentionally abstracts tactics to foreground <em>trade‑offs and feedbacks</em>. It is designed for classroom exploration of complex‑systems ideas.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  // ---------- RNG with seed ----------
+  function mulberry32(a){ return function(){ let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; } }
+  function RNG(seed){ let r = mulberry32(seed>>>0); return { rand:()=>r(), int:(n)=>Math.floor(r()*n), pick:(arr)=>arr[Math.floor(r()*arr.length)], chance:(p)=>r()<p } }
+
+  // ---------- Model constants ----------
+  const GRID = 25;               // grid size (25x25)
+  const N = GRID*GRID;           // cell count
+  const EMPTY=0, CIV=1, MIL=2, INS=3;
+  const TERRAIN_URBAN=0, TERRAIN_RURAL=1, TERRAIN_MOUNTAIN=2, TERRAIN_ROAD=3;
+
+  // Parameters (can be tuned)
+  const INIT = { civ: 0.80, mil: 0.05, ins: 0.05 };
+  const DECAY_ANGER=0.005, DECAY_FEAR=0.006;
+  const ANGER_FROM_COLLATERAL=0.25;   // anger delta per collateral event on a civilian
+  const FEAR_FROM_NEAR=0.02;          // per nearby armed actor in Moore neighborhood
+  const ANGRY_THRESHOLD=0.6;
+  const BASE_COLLATERAL=0.10;         // base probability of collateral occurring per military action
+  const SUPPRESS_SUCCESS=0.85;        // military suppression success if adjacent
+  const ATTACK_SUCCESS=0.70;          // insurgent attack success if adjacent (when focusing on attacks)
+  const MOVE_TRIES=3;                  // how many random neighbor tries to move
+  const TERRAIN_BIAS = {              // movement selection weights (higher preferred)
+    [TERRAIN_ROAD]: 1.4,
+    [TERRAIN_URBAN]: 1.1,
+    [TERRAIN_RURAL]: 1.0,
+    [TERRAIN_MOUNTAIN]: 0.6
+  };
+
+  // ---------- State ----------
+  let rng = RNG(1234);
+  let tick = 0;
+  let playing = false;
+  let msPerTick = 60;
+  let lastFrame = 0, acc = 0;
+
+  // sliders
+  const collatEl = document.getElementById('collat');
+  const collatOut = document.getElementById('collatOut');
+  const recruitEl = document.getElementById('recruit');
+  const recruitOut = document.getElementById('recruitOut');
+  const speedEl = document.getElementById('speed');
+  const speedOut = document.getElementById('speedOut');
+
+  // metrics UI
+  const mTick = document.getElementById('mTick');
+  const mCI = document.getElementById('mCI');
+  const barCI = document.getElementById('barCI');
+  const mCiv = document.getElementById('mCiv');
+  const mAngry = document.getElementById('mAngry');
+  const barAngry = document.getElementById('barAngry');
+  const mMil = document.getElementById('mMil');
+  const mIns = document.getElementById('mIns');
+  const mCollat = document.getElementById('mCollat');
+  const mRes = document.getElementById('mRes');
+  const barRes = document.getElementById('barRes');
+
+  // world arrays
+  const type = new Uint8Array(N);       // EMPTY/CIV/MIL/INS
+  const terr = new Uint8Array(N);       // terrain type
+  const anger = new Float32Array(N);    // anger in [0,1] (civ only)
+  const fear = new Float32Array(N);     // fear in [0,1] (civ only)
+
+  // scratch buffers for updates
+  const type2 = new Uint8Array(N);
+  const anger2 = new Float32Array(N);
+  const fear2 = new Float32Array(N);
+
+  // insurgent resources (0..1), smoothed; collateral counter and event EMA
+  let insurgentResources = 0;
+  let collateralEvents = 0;
+  let recentEventsEMA = 0; // exp. moving average of (attacks+collateral)
+  const EVENTS_SMOOTH = 0.92;
+
+  // ---------- Helpers ----------
+  function idx(x,y){ return y*GRID + x }
+  function inb(x,y){ return x>=0 && x<GRID && y>=0 && y<GRID }
+  function neighbors8(x,y){
+    const n=[];
+    for(let dy=-1; dy<=1; dy++) for(let dx=-1; dx<=1; dx++){
+      if(dx===0 && dy===0) continue; const xx=x+dx, yy=y+dy; if(inb(xx,yy)) n.push([xx,yy]);
+    }
+    return n;
+  }
+  function shuffleInPlace(arr){ for(let i=arr.length-1;i>0;i--){ const j=(rng.int(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]] } }
+
+  // ---------- Initialization ----------
+  function genTerrain(){
+    // simple blobs via random thresholds; roads drawn across
+    for(let y=0;y<GRID;y++){
+      for(let x=0;x<GRID;x++){
+        const r=rng.rand();
+        terr[idx(x,y)] = r<0.25?TERRAIN_URBAN: r<0.70?TERRAIN_RURAL: r<0.90?TERRAIN_MOUNTAIN: TERRAIN_RURAL;
+      }
+    }
+    // roads: horizontal + vertical spines
+    const mid = (GRID/2)|0; for(let x=0;x<GRID;x++){ terr[idx(x,mid)] = TERRAIN_ROAD; if(rng.chance(0.25)) terr[idx(x,mid+1)] = TERRAIN_ROAD }
+    for(let y=0;y<GRID;y++){ terr[idx(mid,y)] = TERRAIN_ROAD; if(rng.chance(0.25)) terr[idx(mid+1,y)] = TERRAIN_ROAD }
+  }
+
+  function seedAgents(){
+    type.fill(EMPTY); anger.fill(0); fear.fill(0);
+    const cells=[...Array(N).keys()]; shuffleInPlace(cells);
+    const nMil = Math.floor(INIT.mil * N); const nIns = Math.floor(INIT.ins * N); const nCiv = Math.floor(INIT.civ * N);
+    let p=0;
+    for(let i=0;i<nMil && p<cells.length;i++,p++){ type[cells[p]] = MIL }
+    for(let i=0;i<nIns && p<cells.length;i++,p++){ type[cells[p]] = INS }
+    for(let i=0;i<nCiv && p<cells.length;i++,p++){ type[cells[p]] = CIV; anger[cells[p]] = Math.min(1, Math.max(0, 0.08 + 0.04*(rng.rand()-0.5))); fear[cells[p]] = Math.min(1, Math.max(0, 0.15 + 0.05*(rng.rand()-0.5))); }
+  }
+
+  function reset(seed){ rng = RNG(seed>>>0); tick=0; insurgentResources=0; collateralEvents=0; recentEventsEMA=0; genTerrain(); seedAgents(); }
+
+  // ---------- Behavior ----------
+  function moveAgent(x,y, t){
+    // try MOVE_TRIES random neighbors; prefer based on terrain bias and proximity goals
+    const neigh = neighbors8(x,y);
+    shuffleInPlace(neigh);
+    let best=null, bestScore=-1;
+    for(let i=0;i<neigh.length;i++){
+      const [nx,ny]=neigh[i]; const id=idx(nx,ny);
+      if(type2[id]!==EMPTY) continue;
+      let score = TERRAIN_BIAS[terr[id]] || 1.0;
+      // preference shards
+      if(t===MIL){ // bias toward insurgent presence
+        score *= 1.0 + 0.4*adjacentCount(nx,ny,INS);
+      } else if(t===INS){ // bias toward civilians & away from military
+        score *= 1.0 + 0.3*adjacentCount(nx,ny,CIV);
+        score *= 1.0 - 0.25*adjacentCount(nx,ny,MIL);
+      }
+      if(score>bestScore){ bestScore=score; best=[nx,ny]; }
+    }
+    if(best){ return best }
+    return [x,y];
+  }
+
+  function adjacentCount(x,y, T){ let c=0; const ns=neighbors8(x,y); for(const [nx,ny] of ns){ if(type[idx(nx,ny)]===T) c++ } return c }
+
+  function step(){
+    tick++;
+    // copy current to next
+    type2.set(type); anger2.set(anger); fear2.set(fear);
+
+    let attacks=0, collat=0, recruits=0;
+
+    // MILITARY actions
+    for(let y=0;y<GRID;y++) for(let x=0;x<GRID;x++){
+      const id=idx(x,y); if(type[id]!==MIL) continue;
+      // suppress adjacent insurgent
+      const ns=neighbors8(x,y); shuffleInPlace(ns);
+      let acted=false;
+      for(const [nx,ny] of ns){ if(type[idx(nx,ny)]===INS){ if(rng.chance(SUPPRESS_SUCCESS)) { type2[idx(nx,ny)] = EMPTY; acted=true; }
+        // potential collateral on adjacent civilians
+        const aversion = getCollateralAversion();
+        for(const [cx,cy] of neighbors8(nx,ny)){
+          const cid = idx(cx,cy);
+          if(type[cid]===CIV){ const p = Math.max(0, BASE_COLLATERAL*(1-aversion)); if(rng.chance(p)) { anger2[cid] = Math.min(1, anger2[cid] + ANGER_FROM_COLLATERAL*(0.7+0.6*rng.rand())); collat++; }
+          }
+        }
+        break; }
+      }
+      // if no insurgent adjacent, move
+      if(!acted){
+        const [nx,ny] = moveAgent(x,y,MIL); const nid=idx(nx,ny);
+        if(nid!==id){ type2[id]=EMPTY; type2[nid]=MIL; }
+        // nearby fear
+        for(const [cx,cy] of neighbors8(nx,ny)){ const cid=idx(cx,cy); if(type[cid]===CIV){ fear2[cid] = Math.min(1, fear2[cid] + FEAR_FROM_NEAR*0.5); } }
+      }
+    }
+
+    // INSURGENT actions
+    for(let y=0;y<GRID;y++) for(let x=0;x<GRID;x++){
+      const id=idx(x,y); if(type[id]!==INS) continue;
+      const R = getRecruitmentFocus();
+      const ns=neighbors8(x,y); shuffleInPlace(ns);
+      let acted=false;
+      if(rng.chance(R)){
+        // try to recruit an angry adjacent civilian
+        for(const [nx,ny] of ns){ const nid=idx(nx,ny); if(type[nid]===CIV){ const a = anger[nid]; if(a>=ANGRY_THRESHOLD){ const p = Math.min(0.95, 0.15 + 0.55*a + 0.25*insurgentResources); if(rng.chance(p)){ type2[nid]=INS; anger2[nid]=0; fear2[nid]=0; recruits++; acted=true; break; } } } }
+      }
+      if(!acted){
+        // attack adjacent military
+        for(const [nx,ny] of ns){ const nid=idx(nx,ny); if(type[nid]===MIL){ if(rng.chance(ATTACK_SUCCESS*(1.0 - 0.35*getRecruitmentFocus()))){ type2[nid]=EMPTY; attacks++; insurgentResources = Math.min(1, insurgentResources + 0.12); // fear ripple
+              for(const [cx,cy] of neighbors8(nx,ny)){ const cid=idx(cx,cy); if(type[cid]===CIV){ fear2[cid] = Math.min(1, fear2[cid] + FEAR_FROM_NEAR); } }
+            }
+            acted=true; break; }
+        }
+      }
+      // move
+      const [nx,ny] = moveAgent(x,y,INS); const nid=idx(nx,ny); if(nid!==id){ type2[id]=EMPTY; type2[nid]=INS; }
+    }
+
+    // CIVILIAN updates: decay, local fear from nearby actors
+    for(let y=0;y<GRID;y++) for(let x=0;x<GRID;x++){
+      const id=idx(x,y); if(type[id]!==CIV) continue;
+      // decay anger/fear
+      anger2[id] = Math.max(0, anger2[id] - DECAY_ANGER*(0.8 + 0.4*rng.rand()));
+      fear2[id] = Math.max(0, fear2[id] - DECAY_FEAR*(0.8 + 0.4*rng.rand()));
+      // proximity fear
+      const armed = adjacentCount(x,y,MIL) + adjacentCount(x,y,INS);
+      if(armed>0){ fear2[id] = Math.min(1, fear2[id] + FEAR_FROM_NEAR*0.6*armed); }
+    }
+
+    // dissipate resources and smooth events
+    insurgentResources = Math.max(0, insurgentResources * 0.98);
+    collateralEvents += collat;
+    const eventsNow = attacks + collat + recruits*0.5; // recruits add modestly
+    recentEventsEMA = EVENTS_SMOOTH*recentEventsEMA + (1 - EVENTS_SMOOTH)*eventsNow;
+
+    // swap buffers
+    type.set(type2); anger.set(anger2); fear.set(fear2);
+
+    // metrics update
+    updateMetrics(attacks, collat, recruits);
+  }
+
+  function getCollateralAversion(){ return parseInt(collatEl.value,10)/100 }
+  function getRecruitmentFocus(){ return parseInt(recruitEl.value,10)/100 }
+
+  // ---------- Rendering ----------
+  const canvas = document.getElementById('world');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas(){
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  new ResizeObserver(resizeCanvas).observe(canvas);
+
+  function lerp(a,b,t){ return a + (b-a)*t }
+  function colorLerp(greenHex, redHex, t){
+    function h2r(h){ return parseInt(h,16) }
+    const g = [h2r(greenHex.slice(1,3)), h2r(greenHex.slice(3,5)), h2r(greenHex.slice(5,7))];
+    const r = [h2r(redHex.slice(1,3)), h2r(redHex.slice(3,5)), h2r(redHex.slice(5,7))];
+    const c = [ Math.round(lerp(g[0],r[0],t)), Math.round(lerp(g[1],r[1],t)), Math.round(lerp(g[2],r[2],t)) ];
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  function draw(){
+    const w = canvas.clientWidth|0, h = canvas.clientHeight|0; // CSS pixels
+    ctx.clearRect(0,0,w,h);
+    const cs = Math.floor(Math.min(w,h) / GRID);
+    const ox = Math.floor((w - cs*GRID)/2);
+    const oy = Math.floor((h - cs*GRID)/2);
+
+    // terrain background
+    for(let y=0;y<GRID;y++){
+      for(let x=0;x<GRID;x++){
+        const id=idx(x,y);
+        let fill;
+        switch(terr[id]){
+          case TERRAIN_ROAD: fill = getCSS('--terrain-road'); break;
+          case TERRAIN_URBAN: fill = getCSS('--terrain-urban'); break;
+          case TERRAIN_RURAL: fill = getCSS('--terrain-rural'); break;
+          case TERRAIN_MOUNTAIN: fill = getCSS('--terrain-mountain'); break;
+        }
+        ctx.fillStyle = fill;
+        ctx.fillRect(ox + x*cs, oy + y*cs, cs, cs);
+      }
+    }
+
+    // grid lines (subtle)
+    ctx.strokeStyle = getCSS('--cell-edge');
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for(let i=0;i<=GRID;i++){
+      ctx.moveTo(ox, oy + i*cs); ctx.lineTo(ox + GRID*cs, oy + i*cs);
+      ctx.moveTo(ox + i*cs, oy); ctx.lineTo(ox + i*cs, oy + GRID*cs);
+    }
+    ctx.stroke();
+
+    // draw agents
+    const t = performance.now()/1000;
+    const civGreen = getCSS('--civ'), civRed = getCSS('--civ-angry');
+    for(let y=0;y<GRID;y++){
+      for(let x=0;x<GRID;x++){
+        const id=idx(x,y), T=type[id];
+        if(T===EMPTY) continue;
+        const cx = ox + x*cs + cs/2; const cy = oy + y*cs + cs/2; const r = cs*0.38;
+        if(T===CIV){
+          const a = anger[id];
+          ctx.fillStyle = colorLerp(rgb(civGreen), rgb(civRed), a);
+          const pulse = (a>=ANGRY_THRESHOLD && !prefersReducedMotion()) ? (0.05*Math.sin(2*Math.PI*(t + (x+y)/10)) * a) : 0;
+          drawDisc(cx, cy, r*(1+pulse));
+        } else if(T===MIL){
+          ctx.fillStyle = getCSS('--mil-bright');
+          drawSquare(cx, cy, r*0.95);
+        } else if(T===INS){
+          ctx.fillStyle = getCSS('--ins');
+          drawDiamond(cx, cy, r*1.0);
+        }
+      }
+    }
+  }
+
+  function drawDisc(cx,cy, r){ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill() }
+  function drawSquare(cx,cy, r){ ctx.beginPath(); ctx.moveTo(cx-r,cy-r); ctx.lineTo(cx+r,cy-r); ctx.lineTo(cx+r,cy+r); ctx.lineTo(cx-r,cy+r); ctx.closePath(); ctx.fill() }
+  function drawDiamond(cx,cy, r){ ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r,cy); ctx.closePath(); ctx.fill() }
+
+  function getCSS(varName){ return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() }
+  function rgb(hex){ // accept var(--color) resolved value might be rgb already; handle both
+    if(hex.startsWith('rgb')) return hex; // already rgb
+    // assume #rrggbb
+    return hex;
+  }
+  function prefersReducedMotion(){ return window.matchMedia('(prefers-reduced-motion: reduce)').matches }
+
+  // ---------- Metrics ----------
+  function updateMetrics(attacks, collat, recruits){
+    let civ=0, angry=0, mil=0, ins=0, meanAnger=0;
+    for(let i=0;i<N;i++){
+      if(type[i]===CIV){ civ++; meanAnger += anger[i]; if(anger[i]>=ANGRY_THRESHOLD) angry++; }
+      else if(type[i]===MIL) mil++; else if(type[i]===INS) ins++;
+    }
+    meanAnger = civ? (meanAnger/civ):0;
+    // composite intensity
+    const ci = clamp01( 0.5*meanAnger + 0.5*normEvents(recentEventsEMA) );
+    mTick.textContent = String(tick);
+    mCI.textContent = ci.toFixed(2); barCI.style.width = (ci*100).toFixed(0)+'%';
+    mCiv.textContent = String(civ);
+    const dang = civ? angry/civ:0; mAngry.textContent = String(angry); barAngry.style.width=(dang*100).toFixed(0)+'%';
+    mMil.textContent = String(mil); mIns.textContent = String(ins);
+    mCollat.textContent = String(collateralEvents);
+    mRes.textContent = insurgentResources.toFixed(2); barRes.style.width=(insurgentResources*100).toFixed(0)+'%';
+  }
+  function clamp01(x){ return Math.max(0, Math.min(1, x)) }
+  function normEvents(e){ // heuristic normalization for EMA of events per tick
+    const scaled = e/4; return clamp01( 1 - Math.exp(-scaled) );
+  }
+
+  // ---------- Loop ----------
+  function frame(ts){
+    if(!lastFrame) lastFrame=ts;
+    const dt = ts - lastFrame; lastFrame = ts; acc += dt;
+    const target = msPerTick;
+    while(playing && acc>=target){ step(); acc -= target; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- UI ----------
+  // speed
+  speedEl.addEventListener('input', ()=>{ msPerTick = Math.max(10, parseInt(speedEl.value,10)); speedOut.textContent = msPerTick+" ms/tick"; });
+  collatEl.addEventListener('input', ()=>{ collatOut.textContent = (parseInt(collatEl.value,10)/100).toFixed(2) });
+  recruitEl.addEventListener('input', ()=>{ recruitOut.textContent = (parseInt(recruitEl.value,10)/100).toFixed(2) });
+
+  document.getElementById('btnPlay').addEventListener('click', (e)=>{
+    playing = !playing; e.currentTarget.textContent = playing? 'Pause':'Play';
+  });
+  document.getElementById('btnStep').addEventListener('click', ()=>{ if(!playing){ step(); draw(); } });
+  document.getElementById('btnReset').addEventListener('click', ()=>{ const s = parseInt(document.getElementById('rngSeed').value,10)||0; reset(s); });
+  document.getElementById('btnReseed').addEventListener('click', ()=>{ const s = Math.floor(Math.random()*1e6); document.getElementById('rngSeed').value=s; reset(s); });
+
+  // export/import
+  document.getElementById('btnExport').addEventListener('click', ()=>{
+    const obj = { GRID, tick, seed: 'n/a', arrays: { type:[...type], terr:[...terr], anger:[...anger], fear:[...fear] }, insurgentResources, collateralEvents, recentEventsEMA, params: { collat:getCollateralAversion(), recruit:getRecruitmentFocus(), msPerTick } };
+    const blob = new Blob([JSON.stringify(obj)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href:url, download:`iruba_state_t${tick}.json`});
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+  document.getElementById('fileImport').addEventListener('change', (e)=>{
+    const f = e.target.files&&e.target.files[0]; if(!f) return;
+    const rd = new FileReader(); rd.onload = ()=>{
+      try{
+        const obj = JSON.parse(rd.result);
+        if(obj.GRID!==GRID) throw new Error('Mismatched grid');
+        // load arrays
+        for(let i=0;i<N;i++){ type[i]=obj.arrays.type[i]; terr[i]=obj.arrays.terr[i]; anger[i]=obj.arrays.anger[i]; fear[i]=obj.arrays.fear[i]; }
+        tick = obj.tick||0; insurgentResources=obj.insurgentResources||0; collateralEvents=obj.collateralEvents||0; recentEventsEMA=obj.recentEventsEMA||0;
+        if(obj.params){ collatEl.value = Math.round((obj.params.collat||0)*100); recruitEl.value = Math.round((obj.params.recruit||0)*100); speedEl.value = Math.round(obj.params.msPerTick||60); collatEl.dispatchEvent(new Event('input')); recruitEl.dispatchEvent(new Event('input')); speedEl.dispatchEvent(new Event('input')); }
+        draw();
+      }catch(err){ alert('Import failed: '+err.message); }
+    };
+    rd.readAsText(f);
+  });
+
+  // ---------- Boot ----------
+  function boot(){
+    collatEl.dispatchEvent(new Event('input'));
+    recruitEl.dispatchEvent(new Event('input'));
+    speedEl.dispatchEvent(new Event('input'));
+    const s = parseInt(document.getElementById('rngSeed').value,10)||1234; reset(s);
+    resizeCanvas();
+    requestAnimationFrame(frame);
+  }
+  boot();
+
+})();
+</script>
+</body>
+</html>

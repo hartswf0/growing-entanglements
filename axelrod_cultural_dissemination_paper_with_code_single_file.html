@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Axelrod's Cultural Dissemination Model — Paper with Code</title>
+<style>
+  :root{
+    --bg: #0b0c10;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --panel: #111317;
+    --accent: #7dd3fc;
+    --accent-2: #a7f3d0;
+    --accent-3: #fca5a5;
+    --ok: #34d399;
+    --warn:#f59e0b;
+    --bad:#ef4444;
+    --grid:#1f232b;
+    --card:#12151b;
+    --link:#93c5fd;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg: #f7f7fb; --fg:#1f2937; --muted:#6b7280; --panel:#ffffff; --accent:#0ea5e9; --accent-2:#10b981; --accent-3:#ef4444; --grid:#e5e7eb; --card:#ffffff; --link:#2563eb;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--fg);
+    font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  header{
+    position:sticky; top:0; z-index:10;
+    background:linear-gradient(to bottom, rgba(0,0,0,.6), rgba(0,0,0,0));
+    backdrop-filter: blur(6px);
+  }
+  .bar{
+    display:flex; gap:.75rem; align-items:center; padding: max(12px, env(safe-area-inset-top)) 12px 8px 12px;
+  }
+  .brand{ font-weight:700; letter-spacing:.2px; }
+  .badge{ font-size:.75rem; color:var(--muted); }
+  a{ color:var(--link); text-decoration:none }
+  a:hover{ text-decoration:underline }
+
+  main{
+    display:grid; grid-template-columns: 1fr minmax(320px, 520px);
+    gap: 16px; padding: 12px; max-width: 1400px; margin: 0 auto;
+  }
+  @media (max-width: 980px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  /* Left: simulation card */
+  .card{
+    background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden; box-shadow: 0 6px 16px rgba(0,0,0,.25);
+  }
+  .card h2{ margin:0; padding: 12px 14px; font-size: 1.05rem; border-bottom:1px solid rgba(255,255,255,.06); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)); }
+  .sim-wrap{ display:flex; flex-direction:column; height:100%; }
+  .canvas-row{ padding:10px; display:flex; flex-direction:column; gap:10px; }
+  .canvas-frame{ position:relative; width:100%; aspect-ratio: 1 / 1; background:var(--panel); border-radius: 10px; border:1px solid var(--grid); overflow:hidden; }
+  canvas{ width:100%; height:100%; display:block; image-rendering: pixelated; }
+  .overlay-info{ position:absolute; left:8px; top:8px; padding:6px 8px; border-radius:8px; background:rgba(0,0,0,.45); font-size:12px; color:#e5e7eb; backdrop-filter: blur(4px); }
+  .overlay-info b{ color:#fff; }
+  .overlay-bottom{ position:absolute; left:8px; bottom:8px; padding:6px 8px; border-radius:8px; background:rgba(0,0,0,.45); font-size:12px; color:#e5e7eb; backdrop-filter: blur(4px); display:flex; gap:10px; align-items:center }
+
+  .controls{ display:grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap:8px; padding: 8px 10px 12px; border-top:1px solid rgba(255,255,255,.06); background: linear-gradient(180deg, rgba(255,255,255,.00), rgba(255,255,255,.03)); }
+  @media (max-width: 720px){ .controls{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+  .ctrl{ background:var(--panel); border:1px solid var(--grid); border-radius: 10px; padding:10px; display:flex; flex-direction:column; gap:6px; min-width:0 }
+  .ctrl label{ font-size:.8rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+  .ctrl .v{ font-variant-numeric: tabular-nums; color:var(--fg); }
+  .ctrl input[type="range"]{ width:100% }
+  .ctrl .row{ display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+  .ctrl .row > *{ flex:1 }
+
+  .btn{ appearance:none; border:1px solid var(--grid); background:var(--panel); color:var(--fg); border-radius:10px; padding:10px 12px; cursor:pointer; font-weight:600 }
+  .btn:hover{ filter:brightness(1.05) }
+  .btn:active{ transform: translateY(1px) }
+  .btn.green{ border-color: #115e3b; background: linear-gradient(180deg, #115e3b, #0b442b); color:#d1fae5 }
+  .btn.red{ border-color: #7f1d1d; background: linear-gradient(180deg, #7f1d1d, #5b1313); color:#fee2e2 }
+  .btn.blue{ border-color: #0a3c59; background: linear-gradient(180deg, #0a3c59, #072a3d); color:#dbeafe }
+  .btn.yellow{ border-color: #7c4a0b; background: linear-gradient(180deg, #7c4a0b, #5a3508); color:#fef3c7 }
+
+  .switch{ display:inline-flex; align-items:center; gap:8px }
+  .switch input{ width:42px; height:24px }
+
+  /* Right: paper */
+  .paper{ background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden; }
+  .paper header{ position:relative; background: radial-gradient(1200px 600px at 10% -10%, rgba(125,211,252,.12), transparent 40%), radial-gradient(1100px 650px at 120% 0%, rgba(16,185,129,.12), transparent 40%); }
+  .paper h1{ margin:0; padding: 16px 16px 12px; font-size: 1.4rem; }
+  .paper .meta{ padding: 0 16px 10px; color:var(--muted); font-size:.9rem; border-bottom:1px solid rgba(255,255,255,.06); }
+  .paper .content{ padding: 14px 16px 18px; display:grid; gap:16px; max-height: calc(100dvh - 140px); overflow:auto; }
+  .paper h3{ margin:0; font-size:1.05rem; }
+  .paper p{ margin:.25rem 0 .5rem; }
+  .tags{ display:flex; gap:8px; flex-wrap:wrap }
+  .tag{ font-size:.72rem; padding:2px 8px; border-radius:999px; border:1px solid var(--grid); color:var(--muted) }
+  .kbd{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.85em; background: rgba(0,0,0,.22); padding:2px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.06) }
+
+  details{ border:1px dashed var(--grid); border-radius:10px; padding:8px 10px; }
+  details > summary{ cursor:pointer; font-weight:600 }
+
+  .foot{ color:var(--muted); font-size:.85rem; padding: 8px 12px; text-align:center }
+
+  .pill{ padding:2px 8px; border-radius:999px; border:1px solid var(--grid); color:#e5e7eb; font-size:.72rem }
+  .legend{ display:flex; gap:8px; align-items:center }
+  .dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+
+  .sr-only{ position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+</style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand">Axelrod's Cultural Dissemination — <span class="badge">Paper with Code</span></div>
+      <span class="pill">Interactive ABM</span>
+      <span class="pill">Mobile‑friendly</span>
+      <span class="pill">Single‑file</span>
+      <div style="margin-left:auto; display:flex; gap:8px; align-items:center">
+        <button id="btnPlay" class="btn green" aria-pressed="true" title="Play/Pause (Space)">▶ Play</button>
+        <button id="btnStep" class="btn blue" title="Step once (S)">Step</button>
+        <button id="btnReset" class="btn red" title="Reset (R)">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SIMULATION PANEL -->
+    <section class="card sim-wrap" aria-label="Axelrod simulation">
+      <h2>Simulation</h2>
+      <div class="canvas-row">
+        <div class="canvas-frame" id="frame">
+          <canvas id="grid" aria-label="grid canvas" role="img"></canvas>
+          <div class="overlay-info" id="info">
+            <div><b>Grid:</b> <span id="labSize">30×30</span> | <b>Step:</b> <span id="labStep">0</span></div>
+            <div><b>F:</b> <span id="labF">5</span> • <b>Q:</b> <span id="labQ">10</span> • <b>p<sub>int</sub>:</b> <span id="labP">0.50</span></div>
+          </div>
+          <div class="overlay-bottom">
+            <div class="legend"><span class="dot" style="background:var(--ok)"></span> regions <b id="labRegions">–</b></div>
+            <div class="legend"><span class="dot" style="background:var(--accent)"></span> cultures <b id="labCultures">–</b></div>
+            <div class="legend"><span class="dot" style="background:var(--warn)"></span> active % <b id="labActive">–</b></div>
+            <div class="legend"><span class="dot" style="background:var(--accent-3)"></span> avg sim <b id="labAvgSim">–</b></div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls" aria-label="controls">
+          <div class="ctrl">
+            <label>Features (F) <span class="v" id="vF">5</span></label>
+            <input id="slF" type="range" min="1" max="10" value="5" step="1" />
+            <small>Dimensionality of culture vectors.</small>
+          </div>
+          <div class="ctrl">
+            <label>Traits per feature (Q) <span class="v" id="vQ">10</span></label>
+            <input id="slQ" type="range" min="2" max="15" value="10" step="1" />
+            <small>Diversity within each feature.</small>
+          </div>
+          <div class="ctrl">
+            <label>Interaction probability <span class="v" id="vP">0.50</span></label>
+            <input id="slP" type="range" min="0" max="1" value="0.5" step="0.01" />
+            <small>Scales similarity‑based interaction (0..1).</small>
+          </div>
+          <div class="ctrl">
+            <label>Grid size <span class="v" id="vN">30</span></label>
+            <input id="slN" type="range" min="10" max="100" value="30" step="5" />
+            <small>Re‑initializes at new size.</small>
+          </div>
+          <div class="ctrl">
+            <label>Speed (steps/frame) <span class="v" id="vSpeed">200</span></label>
+            <input id="slSpeed" type="range" min="1" max="1500" value="200" step="1" />
+            <small>Computation per animation frame.</small>
+          </div>
+          <div class="ctrl">
+            <label>Options</label>
+            <div class="row">
+              <label class="switch"><input id="chkTorus" type="checkbox" /> torus</label>
+              <label class="switch"><input id="chkBorders" type="checkbox" checked /> borders</label>
+              <label class="switch"><input id="chkAutoSeed" type="checkbox" checked /> auto‑seed</label>
+            </div>
+            <div class="row">
+              <button id="btnSeed" class="btn">Reseed</button>
+              <button id="btnExport" class="btn">Export</button>
+              <label class="btn" for="fileImport" style="text-align:center">Import</label>
+              <input id="fileImport" class="sr-only" type="file" accept="application/json" />
+            </div>
+          </div>
+        </div>
+
+        <details>
+          <summary>Model & interaction rule (click to expand)</summary>
+          <p>At each micro‑step, pick a random agent <span class="kbd">s</span> and a random von‑Neumann neighbor <span class="kbd">n</span>. Compute similarity <span class="kbd">sim = shared(F)/F</span>. If <span class="kbd">0 &lt; sim &lt; 1</span>, then with probability <span class="kbd">p<sub>int</sub> × sim</span> choose a feature on which they differ and copy <span class="kbd">n</span>'s trait into <span class="kbd">s</span>. Identical pairs do nothing; pairs sharing no traits do not interact.</p>
+          <p><b>Absorbing state:</b> when there are no active interfaces (no neighbor pairs with <span class="kbd">0 &lt; sim &lt; 1</span>), dynamics halt.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- PAPER PANEL -->
+    <section class="paper" aria-label="Paper">
+      <header>
+        <h1>Axelrod's Cultural Dissemination Model</h1>
+        <div class="meta">A didactic re‑implementation with live exploration. <span class="tag">local convergence</span> <span class="tag">global polarization</span> <span class="tag">homophily</span> <span class="tag">social influence</span></div>
+      </header>
+      <div class="content">
+        <section>
+          <h3>Abstract</h3>
+          <p>Why doesn’t interaction erase differences? Axelrod’s model couples <em>homophily</em> (similar agents interact more) with <em>social influence</em> (interaction makes agents more similar). Locally, neighbors converge; globally, distinct cultural regions can persist. This page provides a compact exposition and a working simulation to probe parameter effects in real time.</p>
+        </section>
+        <section>
+          <h3>Model</h3>
+          <p>Agents occupy a regular grid. Each carries a culture vector of <span class="kbd">F</span> features, each feature taking an integer trait in <span class="kbd">[0, Q‑1]</span>. Similarity between neighbors is the fraction of shared features. A stochastic update picks a random agent and neighbor, and—proportional to their similarity—copies one differing feature from neighbor to self. Interaction requires sharing at least one feature and not being identical.</p>
+        </section>
+        <section>
+          <h3>Phenomena</h3>
+          <p><b>Absorbing mosaics.</b> The dynamics terminate in frozen patchworks: borders between regions with zero similarity block further influence. <b>Parameter effects.</b> Increasing <span class="kbd">F</span> (dimensionality) tends to reduce the number of stable regions; increasing <span class="kbd">Q</span> (within‑feature diversity) tends to increase it. Larger interaction range or stronger coupling generally favors homogenization.</p>
+        </section>
+        <section>
+          <h3>Metrics displayed</h3>
+          <p><b>Regions:</b> connected components of identical culture (4‑neighborhood). <b>Cultures:</b> number of distinct vectors present. <b>Active %:</b> fraction of neighbor pairs with <span class="kbd">0 &lt; sim &lt; 1</span>. <b>Avg sim:</b> average similarity of sampled neighbor pairs. When active % hits zero, the system is in an absorbing state.</p>
+        </section>
+        <section>
+          <h3>Design notes</h3>
+          <p>Colors are generated by hashing the full culture vector to an HSL hue; similar cultures may appear visually nearby, but the mapping is primarily categorical to reveal regions. For large grids, region and activity metrics are throttled to maintain 60fps rendering.</p>
+        </section>
+        <section>
+          <h3>Reproducibility</h3>
+          <p>Use <b>Export</b>/<b>Import</b> to save and restore states. Toggling <b>auto‑seed</b> fixes a seed derived from UI parameters so repeated runs are comparable. All logic is implemented below in fewer than ~300 lines of documented JavaScript.</p>
+        </section>
+        <section>
+          <h3>Limitations & extensions</h3>
+          <p>This base model uses pairwise influence on a static lattice without noise. Known extensions include cultural perturbation (noise), network topologies beyond grids, multi‑source influence, media fields, thresholds, and metric features. Try adding mild noise to prevent small regions from freezing, or switch to toroidal boundaries to remove edge effects.</p>
+        </section>
+        <section>
+          <h3>Citation</h3>
+          <p>Axelrod, R. (1997). The dissemination of culture: A model with local convergence and global polarization. <em>Journal of Conflict Resolution</em>, 41(2), 203‑226. doi:10.1177/0022002797041002001.</p>
+        </section>
+      </div>
+      <div class="foot">Tip: space = play/pause, <span class="kbd">S</span> = step, <span class="kbd">R</span> = reset. Tap a cell to inspect its vector.</div>
+    </section>
+  </main>
+
+<script>
+/* ===== Utilities ===== */
+function mulberry32(a){ return function(){ var t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; } }
+function hashStr(str){ let h = 2166136261; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h += (h<<1) + (h<<4) + (h<<7) + (h<<8) + (h<<24); } return h>>>0; }
+function vecKey(vec){ return Array.from(vec).join(','); }
+function hslToRgb(h, s, l){
+  s/=100; l/=100; const k = n=> (n + h/30) % 12; const a = s * Math.min(l,1-l); const f = n => l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n),1)));
+  return [Math.round(255*f(0)), Math.round(255*f(8)), Math.round(255*f(4))];
+}
+
+/* ===== Simulation Core ===== */
+class Axelrod{
+  constructor(N=30, F=5, Q=10, pInt=0.5, torus=false, seed=12345){
+    this.N=N; this.F=F; this.Q=Q; this.pInt=pInt; this.torus=torus; this.rng = mulberry32(seed>>>0);
+    this.grid = new Array(N*N);
+    for(let i=0;i<N*N;i++) this.grid[i] = this.randVec();
+    this.stepCount=0;
+  }
+  randInt(n){ return (this.rng()*n)|0 }
+  randVec(){ const v = new Uint8Array(this.F); for(let f=0; f<this.F; f++) v[f] = this.randInt(this.Q); return v }
+  idx(x,y){ return y*this.N + x }
+  inB(x,y){ return x>=0 && y>=0 && x<this.N && y<this.N }
+  neigh(x,y){
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]]; const [dx,dy] = dirs[this.randInt(4)];
+    let nx = x+dx, ny = y+dy;
+    if(this.torus){ nx = (nx+this.N)%this.N; ny = (ny+this.N)%this.N; }
+    if(!this.inB(nx,ny)) return null; return [nx,ny];
+  }
+  sim(a,b){ let s=0; for(let f=0; f<this.F; f++) if(a[f]===b[f]) s++; return s/this.F }
+  differs(a,b){ for(let f=0; f<this.F; f++) if(a[f]!==b[f]) return true; return false }
+  step(k=1){
+    const N=this.N; for(let t=0;t<k;t++){
+      const x = this.randInt(N), y = this.randInt(N), i = this.idx(x,y);
+      const nb = this.neigh(x,y); if(!nb) continue; const j = this.idx(nb[0], nb[1]);
+      const A = this.grid[i], B = this.grid[j];
+      let shared=0; for(let f=0; f<this.F; f++) if(A[f]===B[f]) shared++;
+      if(shared===0 || shared===this.F) { this.stepCount++; continue; }
+      const sim = shared/this.F; if(this.rng() < (this.pInt * sim)){
+        // features where they differ
+        const diff = [];
+        for(let f=0; f<this.F; f++) if(A[f]!==B[f]) diff.push(f);
+        if(diff.length){
+          const f = diff[this.randInt(diff.length)];
+          // randomly choose who adopts (uninfluential)
+          if(this.rng() < 0.5){ A[f] = B[f]; } else { B[f] = A[f]; }
+        }
+      }
+      this.stepCount++;
+    }
+  }
+  cloneVec(v){ const u = new Uint8Array(this.F); u.set(v); return u }
+  export(){ return { N:this.N, F:this.F, Q:this.Q, pInt:this.pInt, torus:this.torus, step:this.stepCount, grid: Array.from(this.grid, g=>Array.from(g)) } }
+  static from(obj, seed=1){ const m = new Axelrod(obj.N, obj.F, obj.Q, obj.pInt, obj.torus, seed); for(let i=0;i<m.grid.length;i++) m.grid[i] = Uint8Array.from(obj.grid[i]); m.stepCount=obj.step||0; return m }
+}
+
+/* ===== Renderer & Metrics ===== */
+class View{
+  constructor(canvas){ this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.cache=new Map(); this.showBorders=true; }
+  resize(container){ const dpr = Math.min(2, window.devicePixelRatio||1); const w = Math.floor(container.clientWidth); const h = Math.floor(container.clientHeight); this.canvas.width = Math.floor(w*dpr); this.canvas.height = Math.floor(h*dpr); this.canvas.style.width = w+'px'; this.canvas.style.height = h+'px'; this.scale = dpr; }
+  colorOf(vec){ const key = vecKey(vec); let c = this.cache.get(key); if(!c){ const h = (hashStr(key) % 360); const s = 62 + (hashStr(key+'s') % 20); const l = 48 + (hashStr(key+'l') % 10) - 5; const [r,g,b] = hslToRgb(h,s,l); c = `rgb(${r},${g},${b})`; this.cache.set(key,c); } return c }
+  draw(model){
+    const {ctx, canvas} = this; const N=model.N; const W=canvas.width, H=canvas.height; const s = Math.floor(Math.min(W,H) / N);
+    // clear
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel');
+    ctx.fillRect(0,0,W,H);
+    // draw cells
+    let ypx=0; for(let y=0;y<N;y++){
+      let xpx=0; for(let x=0;x<N;x++){
+        const v = model.grid[model.idx(x,y)]; ctx.fillStyle = this.colorOf(v); ctx.fillRect(xpx, ypx, s, s);
+        xpx += s;
+      }
+      ypx += s;
+    }
+    if(this.showBorders){
+      ctx.save(); ctx.globalAlpha = .7; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = Math.max(1, s*0.08);
+      for(let y=0;y<N;y++){
+        for(let x=0;x<N;x++){
+          const i = model.idx(x,y); const v = model.grid[i];
+          // right edge
+          if(x+1<N){ const r = model.grid[model.idx(x+1,y)]; if(model.differs(v,r)) { ctx.beginPath(); ctx.moveTo(x*s + s, y*s); ctx.lineTo(x*s + s, y*s + s); ctx.stroke(); } }
+          // bottom edge
+          if(y+1<N){ const b = model.grid[model.idx(x,y+1)]; if(model.differs(v,b)) { ctx.beginPath(); ctx.moveTo(x*s, y*s + s); ctx.lineTo(x*s + s, y*s + s); ctx.stroke(); } }
+        }
+      }
+      ctx.restore();
+    }
+  }
+}
+
+function computeMetrics(model, opts={sample: 400}){
+  const N=model.N, F=model.F; const seen = new Set();
+  // distinct cultures
+  for(let i=0;i<N*N;i++) seen.add(vecKey(model.grid[i]));
+  const cultures = seen.size;
+  // regions via BFS on equality
+  const vis = new Uint8Array(N*N); let regions=0;
+  const qx=new Int32Array(N*N), qy=new Int32Array(N*N);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    const i=model.idx(x,y); if(vis[i]) continue; vis[i]=1; regions++; const v0=model.grid[i];
+    let head=0, tail=0; qx[tail]=x; qy[tail]=y; tail++;
+    while(head<tail){ const cx=qx[head], cy=qy[head]; head++; const ii=model.idx(cx,cy);
+      const nbrs=[[1,0],[-1,0],[0,1],[0,-1]]; for(const [dx,dy] of nbrs){ let nx=cx+dx, ny=cy+dy; if(model.torus){ nx=(nx+N)%N; ny=(ny+N)%N; } if(nx<0||ny<0||nx>=N||ny>=N) continue; const jj=model.idx(nx,ny); if(vis[jj]) continue; const v=model.grid[jj]; let eq=true; for(let f=0; f<F; f++) if(v[f]!==v0[f]) { eq=false; break; } if(eq){ vis[jj]=1; qx[tail]=nx; qy[tail]=ny; tail++; }
+      }
+    }
+  }
+  // active fraction and average similarity (sampled)
+  const sample = Math.min(opts.sample, N*N*2); let active=0, total=0, simSum=0, simCount=0;
+  for(let s=0; s<sample; s++){
+    const x=(Math.random()*N)|0, y=(Math.random()*N)|0; const nbrs=[[1,0],[-1,0],[0,1],[0,-1]]; const [dx,dy] = nbrs[(Math.random()*4)|0];
+    const nx = model.torus? (x+dx+N)%N : x+dx; const ny = model.torus? (y+dy+N)%N : y+dy; if(nx<0||ny<0||nx>=N||ny>=N) continue; total++;
+    const a=model.grid[model.idx(x,y)], b=model.grid[model.idx(nx,ny)]; const sim=model.sim(a,b); if(sim>0 && sim<1) active++; simSum+=sim; simCount++;
+  }
+  const activePct = total? (active/total*100) : 0; const avgSim = simCount? (simSum/simCount) : 0;
+  return { cultures, regions, activePct, avgSim };
+}
+
+/* ===== App glue ===== */
+const els = {
+  canvas: document.getElementById('grid'),
+  frame: document.getElementById('frame'),
+  labSize: document.getElementById('labSize'),
+  labStep: document.getElementById('labStep'),
+  labF: document.getElementById('labF'),
+  labQ: document.getElementById('labQ'),
+  labP: document.getElementById('labP'),
+  labRegions: document.getElementById('labRegions'),
+  labCultures: document.getElementById('labCultures'),
+  labActive: document.getElementById('labActive'),
+  labAvgSim: document.getElementById('labAvgSim'),
+  slF: document.getElementById('slF'),
+  slQ: document.getElementById('slQ'),
+  slP: document.getElementById('slP'),
+  slN: document.getElementById('slN'),
+  slSpeed: document.getElementById('slSpeed'),
+  vF: document.getElementById('vF'),
+  vQ: document.getElementById('vQ'),
+  vP: document.getElementById('vP'),
+  vN: document.getElementById('vN'),
+  vSpeed: document.getElementById('vSpeed'),
+  btnPlay: document.getElementById('btnPlay'),
+  btnStep: document.getElementById('btnStep'),
+  btnReset: document.getElementById('btnReset'),
+  btnSeed: document.getElementById('btnSeed'),
+  btnExport: document.getElementById('btnExport'),
+  fileImport: document.getElementById('fileImport'),
+  chkTorus: document.getElementById('chkTorus'),
+  chkBorders: document.getElementById('chkBorders'),
+  chkAutoSeed: document.getElementById('chkAutoSeed'),
+};
+
+let state = {
+  N: 30, F: 5, Q: 10, p: 0.5, speed: 200, torus:false, seed: 1337, playing:true
+};
+let model = new Axelrod(state.N, state.F, state.Q, state.p, state.torus, state.seed);
+let view = new View(els.canvas); view.resize(els.frame);
+
+function updateLabels(){
+  els.labSize.textContent = `${state.N}×${state.N}`;
+  els.labStep.textContent = model.stepCount.toLocaleString();
+  els.labF.textContent = String(state.F); els.vF.textContent = String(state.F);
+  els.labQ.textContent = String(state.Q); els.vQ.textContent = String(state.Q);
+  els.labP.textContent = state.p.toFixed(2); els.vP.textContent = state.p.toFixed(2);
+  els.vN.textContent = String(state.N);
+  els.vSpeed.textContent = String(state.speed);
+}
+
+function reinit(reseed=true){
+  if(els.chkAutoSeed.checked && reseed){ state.seed = hashStr(`${state.N}|${state.F}|${state.Q}`); }
+  model = new Axelrod(state.N, state.F, state.Q, state.p, state.torus, state.seed);
+  metricTick(true); // immediate
+}
+
+function metricTick(immediate=false){
+  // compute metrics throttled
+  if(immediate){
+    const m = computeMetrics(model);
+    els.labCultures.textContent = m.cultures.toString();
+    els.labRegions.textContent = m.regions.toString();
+    els.labActive.textContent = m.activePct.toFixed(1) + '%';
+    els.labAvgSim.textContent = m.avgSim.toFixed(2);
+    return;
+  }
+  if(metricTick._busy) return; metricTick._busy = true;
+  requestIdleCallback?.(()=>{ const m = computeMetrics(model); els.labCultures.textContent = m.cultures.toString(); els.labRegions.textContent = m.regions.toString(); els.labActive.textContent = m.activePct.toFixed(1) + '%'; els.labAvgSim.textContent = m.avgSim.toFixed(2); metricTick._busy=false; }, {timeout: 120});
+}
+
+function draw(){ view.showBorders = els.chkBorders.checked; view.draw(model); }
+
+function loop(){
+  if(state.playing){ model.step(state.speed); }
+  draw(); updateLabels(); if(loop._frames++ % 12 === 0) metricTick();
+  requestAnimationFrame(loop);
+}
+loop._frames = 0;
+
+/* ===== Events ===== */
+window.addEventListener('resize', ()=> view.resize(els.frame));
+els.slF.addEventListener('input', e=>{ state.F = +e.target.value; updateLabels(); });
+els.slQ.addEventListener('input', e=>{ state.Q = +e.target.value; updateLabels(); });
+els.slP.addEventListener('input', e=>{ state.p = +e.target.value; model.pInt = state.p; updateLabels(); });
+els.slN.addEventListener('input', e=>{ state.N = +e.target.value; updateLabels(); });
+els.slSpeed.addEventListener('input', e=>{ state.speed = +e.target.value; updateLabels(); });
+
+// commit change & reinit when F, Q, N finalized (on change)
+['change','keyup','pointerup','touchend'].forEach(evt=>{
+  els.slF.addEventListener(evt, ()=>{ reinit(true) });
+  els.slQ.addEventListener(evt, ()=>{ reinit(true) });
+  els.slN.addEventListener(evt, ()=>{ reinit(true) });
+});
+
+els.chkTorus.addEventListener('change', e=>{ state.torus = e.target.checked; model.torus = state.torus; metricTick(true); });
+els.chkBorders.addEventListener('change', draw);
+els.chkAutoSeed.addEventListener('change', ()=>{});
+
+els.btnPlay.addEventListener('click', ()=>{ state.playing = !state.playing; els.btnPlay.textContent = state.playing? '⏸ Pause' : '▶ Play'; els.btnPlay.className = 'btn ' + (state.playing? 'yellow':'green'); });
+els.btnStep.addEventListener('click', ()=>{ const was=state.playing; state.playing=false; model.step(1); draw(); updateLabels(); metricTick(true); state.playing=was; els.btnPlay.textContent = state.playing? '⏸ Pause':'▶ Play'; });
+els.btnReset.addEventListener('click', ()=>{ reinit(true); });
+els.btnSeed.addEventListener('click', ()=>{ state.seed = (Math.random()*2**32)|0; reinit(false); });
+
+els.btnExport.addEventListener('click', ()=>{
+  const data = { meta: { model:'Axelrod', when: new Date().toISOString() }, state, snapshot: model.export() };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = `axelrod_${state.N}x${state.N}_F${state.F}_Q${state.Q}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 500);
+});
+els.fileImport.addEventListener('change', async (e)=>{
+  const f = e.target.files?.[0]; if(!f) return; const txt = await f.text(); try{ const obj = JSON.parse(txt); state.N = obj.snapshot.N; state.F = obj.snapshot.F; state.Q = obj.snapshot.Q; state.p = obj.snapshot.pInt; state.torus = !!obj.snapshot.torus; model = Axelrod.from(obj.snapshot, (Math.random()*2**32)|0); els.slN.value=state.N; els.slF.value=state.F; els.slQ.value=state.Q; els.slP.value=state.p; els.chkTorus.checked=state.torus; updateLabels(); metricTick(true); draw(); }catch(err){ alert('Import failed: ' + err.message); }
+});
+
+// Canvas interactions: tap to inspect vector
+els.canvas.addEventListener('click', (e)=>{
+  const rect = els.canvas.getBoundingClientRect(); const dpr = view.scale||1; const N = model.N; const s = Math.floor(Math.min(els.canvas.width, els.canvas.height) / N);
+  const x = Math.floor((e.clientX - rect.left) * dpr / s); const y = Math.floor((e.clientY - rect.top) * dpr / s);
+  if(x<0||y<0||x>=N||y>=N) return; const v = model.grid[model.idx(x,y)];
+  const msg = `Cell (${x},${y})\nCulture: [${Array.from(v).join(', ')}]`;
+  // lightweight toast
+  const t = document.createElement('div'); t.textContent = msg; t.style.position='fixed'; t.style.left='12px'; t.style.bottom='12px'; t.style.background='rgba(0,0,0,.75)'; t.style.color='#fff'; t.style.padding='8px 10px'; t.style.borderRadius='8px'; t.style.fontSize='12px'; t.style.zIndex='1000'; t.style.boxShadow='0 6px 16px rgba(0,0,0,.35)'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2000);
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e)=>{
+  if(e.key===' '){ e.preventDefault(); els.btnPlay.click(); }
+  if(e.key.toLowerCase()==='s'){ els.btnStep.click(); }
+  if(e.key.toLowerCase()==='r'){ els.btnReset.click(); }
+});
+
+// Kickoff
+updateLabels(); metricTick(true); draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

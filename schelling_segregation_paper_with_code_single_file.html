@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Schelling's Segregation Model — Paper with Code (Single File)</title>
+<style>
+  :root{
+    --bg: #ffffff;
+    --fg: #0b1220;
+    --muted:#6b7280;
+    --panel:#f5f7fb;
+    --ink-soft:#1f2937;
+    --a:#2563eb;
+    --b:#ea580c;
+    --empty:#e5e7eb;
+    --grid:#cbd5e1;
+    --alert:#ef4444;
+    --ok:#059669;
+    --accent:#111827;
+    --radius:14px;
+    --shadow:0 10px 20px rgba(0,0,0,0.06),0 2px 6px rgba(0,0,0,0.06);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1020; --fg:#e5e7eb; --panel:#0f162a; --muted:#94a3b8; --grid:#1f2a44; --empty:#141a2c; --accent:#e5e7eb;
+      --shadow:0 10px 24px rgba(0,0,0,0.5),0 2px 8px rgba(0,0,0,0.4);
+    }
+  }
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+  header{
+    position:sticky;top:0;z-index:10;background:linear-gradient(180deg,var(--bg),color-mix(in oklab,var(--bg),transparent 35%));
+    border-bottom:1px solid color-mix(in oklab,var(--grid),transparent 55%);
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:clamp(10px,2vw,18px);} 
+  .title{
+    display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  }
+  h1{font-size:clamp(20px,3.2vw,34px);margin:6px 0;letter-spacing:.3px}
+  .subtitle{color:var(--muted);font-size:clamp(12px,1.6vw,14px)}
+  .modes{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{appearance:none;border:1px solid color-mix(in oklab,var(--grid),transparent 40%);background:var(--panel);color:var(--fg);padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:600;box-shadow:var(--shadow);}
+  .btn:active{transform:translateY(1px)}
+  .btn[data-variant="ghost"]{background:transparent}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:start}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  article{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(14px,2vw,20px);}
+  article h2{font-family:var(--serif);margin:18px 0 8px}
+  article p, article li{line-height:1.6}
+  article code{font-family:var(--mono);font-size:.95em;padding:2px 6px;background:color-mix(in oklab,var(--grid),transparent 60%);border-radius:6px}
+  .sim{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;position:relative}
+  .canvas-wrap{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--grid);background:var(--bg)}
+  canvas{display:block;width:100%;height:auto;image-rendering:pixelated;}
+  .legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:13px}
+  .chip{display:inline-flex;gap:6px;align-items:center;padding:6px 8px;border-radius:999px;border:1px solid var(--grid);background:var(--bg)}
+  .dot{width:14px;height:14px;border-radius:3px;border:1px solid var(--accent)}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  @media (max-width:520px){.controls{grid-template-columns:1fr}}
+  .control{border:1px solid var(--grid);border-radius:12px;padding:10px;background:var(--bg)}
+  .control label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .control input[type="range"]{width:100%}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+  .kpi{display:grid;grid-template-columns:auto auto;gap:6px 12px;font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:8px}
+  .kpi strong{color:var(--fg)}
+  .pulse{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.0)}50%{box-shadow:0 0 0 6px rgba(239,68,68,.25)}100%{box-shadow:0 0 0 0 rgba(239,68,68,.0)}}
+  .footer-note{margin-top:10px;font-size:12px;color:var(--muted)}
+  .toc{font-size:14px;color:var(--muted)}
+  .paper-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .mono{font-family:var(--mono)}
+  .switch{display:inline-flex;gap:8px}
+  .switch input{accent-color:var(--a)}
+  .hl{background:linear-gradient(transparent 60%, color-mix(in oklab,var(--a),transparent 70%) 60%)}
+  .tag{padding:.2rem .45rem;border:1px solid var(--grid);border-radius:6px;background:var(--bg);font-size:12px;color:var(--muted)}
+  .small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title">
+      <div>
+        <h1>Schelling's Segregation Model — <span class="hl">Paper with Code</span></h1>
+        <div class="subtitle">Mild local preferences → extreme global patterns. Explore the tipping dynamics in your browser.</div>
+      </div>
+      <div class="modes">
+        <button class="btn" id="btnRun" aria-pressed="false">▶︎ Run</button>
+        <button class="btn" id="btnStep">⏭ Step</button>
+        <button class="btn" id="btnReset" title="Reset with current parameters">↺ Reset</button>
+        <button class="btn" id="btnExport">⤓ Export PNG</button>
+        <button class="btn" id="btnSave" title="Save JSON state">⤓ Save</button>
+        <label class="btn" data-variant="ghost" for="fileLoad" title="Load JSON state">⤒ Load<input id="fileLoad" type="file" accept="application/json" style="display:none"></label>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap grid" id="layout">
+  <article id="paper">
+    <div class="paper-head">
+      <h2>Abstract</h2>
+      <span class="tag">interactive | ABM | sociology</span>
+    </div>
+    <p>
+      This single‑file article demonstrates <em>Schelling’s Segregation Model</em> as both exposition and executable.
+      The simulation shows how <span class="hl">slight individual preferences for similar neighbors</span> can cascade into stark macro‑segregation.
+      Adjust tolerance and vacancy, observe tipping, and read along to connect mechanism with pattern.
+    </p>
+
+    <h2>Model</h2>
+    <p>
+      We populate an <span class="mono">N×N</span> grid with two types (A / B) and empty cells. Each agent inspects its Moore neighborhood (up to 8 adjacent cells).
+      Let <span class="mono">Sᵢ</span> be the share of same‑type occupied neighbors. If <span class="mono">Sᵢ ≥ τ</span> (tolerance), the agent is
+      <strong>happy</strong>; otherwise it relocates to a random empty cell. Iterating this local rule produces global patterns—often extreme clustering
+      even for modest <span class="mono">τ</span>.
+    </p>
+
+    <h2>Algorithm (per tick)</h2>
+    <ol>
+      <li>Compute happiness for all agents (agents with zero occupied neighbors are treated as happy).</li>
+      <li>Collect unhappy agents and empty cells.</li>
+      <li>Move a batch of unhappy agents to random empty cells (to avoid thrash, we move up to a capped percentage per tick).</li>
+      <li>Repeat until fixed point (no unhappy agents) or the user stops the run.</li>
+    </ol>
+
+    <h2>Metrics</h2>
+    <ul>
+      <li><strong>Unhappy %</strong>: share of agents below their tolerance.</li>
+      <li><strong>Local similarity</strong> ⟨Sᵢ⟩: mean same‑type neighbor fraction across agents.</li>
+      <li><strong>Adjacency homophily</strong> H: fraction of occupied neighbor pairs that are same‑type (0.5 ≈ well‑mixed; →1 = segregated).</li>
+    </ul>
+
+    <h2>Using the Simulator</h2>
+    <p>
+      Press <strong>Run</strong> to start dynamics. Drag <strong>Desired Similar Neighbors</strong> to change tolerance <span class="mono">τ</span>; toggle
+      <strong>Empty Cell Ratio</strong> to re‑seed with a new vacancy level. Use <strong>Step</strong> to advance one tick for teaching/demonstration.
+      Export a PNG of the current grid or save/load a JSON snapshot for reproducibility.
+    </p>
+
+    <h2>Interpretation & Limits</h2>
+    <p>
+      The model abstracts complex residential choices to a single threshold and equal group sizes. It reveals a mechanism—not a measurement—of segregation.
+      Empirical mapping requires richer attributes (income, amenities, network effects) and policies (zoning, subsidies). Nevertheless, the tipping dynamics
+      are robust: <em>small shifts in τ or vacancy can trigger large‑scale rearrangements</em>.
+    </p>
+
+    <h2>References (classic starting points)</h2>
+    <ul>
+      <li>Thomas C. Schelling (1971), <em>Dynamic Models of Segregation</em>, Journal of Mathematical Sociology, 1(2), 143–186.</li>
+      <li>Network and analytical extensions: bounded neighborhoods, heterogenous thresholds, and policy studies (see contemporary ABM surveys).</li>
+    </ul>
+
+    <p class="footer-note">This page is self‑contained. You can save it as a file and open offline.</p>
+  </article>
+
+  <section class="sim" aria-label="Schelling simulation">
+    <div class="controls">
+      <div class="control">
+        <label for="tol"><span>Desired Similar Neighbors</span> <strong><span id="tolVal">30%</span></strong></label>
+        <input id="tol" type="range" min="0" max="100" step="1" value="30" aria-label="Desired Similar Neighbors percent">
+      </div>
+      <div class="control">
+        <label for="vac"><span>Empty Cell Ratio</span> <strong><span id="vacVal">20%</span></strong></label>
+        <input id="vac" type="range" min="5" max="50" step="1" value="20" aria-label="Empty cell ratio percent">
+      </div>
+      <div class="control">
+        <label for="speed"><span>Simulation Speed</span> <strong><span id="speedVal">1×</span></strong></label>
+        <input id="speed" type="range" min="1" max="8" step="1" value="4" aria-label="Simulation speed multiplier">
+      </div>
+      <div class="control">
+        <label for="size"><span>Grid Size</span> <strong><span id="sizeVal">25×25</span></strong></label>
+        <input id="size" type="range" min="10" max="60" step="1" value="25" aria-label="Grid size">
+      </div>
+      <div class="control">
+        <label for="seed"><span>Random Seed</span> <strong><span id="seedEcho">auto</span></strong></label>
+        <input id="seed" type="text" inputmode="numeric" placeholder="auto" aria-label="Random seed (optional)">
+      </div>
+      <div class="control switch" title="Wrap edges so neighbors across borders count">
+        <label><input type="checkbox" id="torus"> Toroidal edges</label>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="cnv" width="800" height="800" aria-label="Grid display"></canvas>
+    </div>
+    <div class="legend">
+      <span class="chip"><span class="dot" style="background:var(--a);"></span> Type A</span>
+      <span class="chip"><span class="dot" style="background:var(--b);"></span> Type B</span>
+      <span class="chip"><span class="dot" style="background:var(--empty);"></span> Empty</span>
+      <span class="chip"><span class="dot" style="background:transparent;border:2px solid var(--alert);"></span> Unhappy</span>
+    </div>
+
+    <div class="bar">
+      <button class="btn" id="btnShuffle" title="Reseed occupants, keep vacancy">Shuffle</button>
+      <button class="btn" id="btnRandomize" title="Randomize parameters & reseed">🎲 Randomize</button>
+    </div>
+
+    <div class="kpi" id="kpi">
+      <div>Iteration:</div><strong id="it">0</strong>
+      <div>Unhappy:</div><strong id="unhappy">0%</strong>
+      <div>⟨Sᵢ⟩ (local similarity):</div><strong id="meanS">0.00</strong>
+      <div>H (adjacency homophily):</div><strong id="hom">0.00</strong>
+      <div>Agents:</div><strong id="agentCount">0</strong>
+    </div>
+    <div class="footer-note">Tip: change <em>Empty Cell Ratio</em> to reinitialize the grid with new vacancy; change <em>Grid Size</em> to rebuild.</div>
+  </section>
+</main>
+
+<script>
+(function(){
+  // ----------- Utilities
+  const clamp=(v,a,b)=>Math.min(Math.max(v,a),b);
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}};
+  function makePRNG(seed){
+    if(!seed||seed==="auto"){return Math.random}
+    let s=0; for(let i=0;i<seed.length;i++) s=(s*31 + seed.charCodeAt(i))>>>0; if(s===0) s=1; return mulberry32(s);
+  }
+
+  // ----------- DOM
+  const cnv=document.getElementById('cnv');
+  const ctx=cnv.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const tolRange=document.getElementById('tol');
+  const vacRange=document.getElementById('vac');
+  const speedRange=document.getElementById('speed');
+  const sizeRange=document.getElementById('size');
+  const seedInput=document.getElementById('seed');
+  const torusChk=document.getElementById('torus');
+  const tolVal=document.getElementById('tolVal');
+  const vacVal=document.getElementById('vacVal');
+  const speedVal=document.getElementById('speedVal');
+  const sizeVal=document.getElementById('sizeVal');
+  const seedEcho=document.getElementById('seedEcho');
+  const itEl=document.getElementById('it');
+  const unhappyEl=document.getElementById('unhappy');
+  const meanSEl=document.getElementById('meanS');
+  const homEl=document.getElementById('hom');
+  const agentCountEl=document.getElementById('agentCount');
+  const btnRun=document.getElementById('btnRun');
+  const btnStep=document.getElementById('btnStep');
+  const btnReset=document.getElementById('btnReset');
+  const btnShuffle=document.getElementById('btnShuffle');
+  const btnRandomize=document.getElementById('btnRandomize');
+  const btnExport=document.getElementById('btnExport');
+  const btnSave=document.getElementById('btnSave');
+  const fileLoad=document.getElementById('fileLoad');
+
+  // ----------- State
+  const COLORS={A:getComputedStyle(document.documentElement).getPropertyValue('--a').trim(), B:getComputedStyle(document.documentElement).getPropertyValue('--b').trim(), E:getComputedStyle(document.documentElement).getPropertyValue('--empty').trim(), GRID:getComputedStyle(document.documentElement).getPropertyValue('--grid').trim(), ALERT:getComputedStyle(document.documentElement).getPropertyValue('--alert').trim()};
+  let N=Number(sizeRange.value);
+  let sizePx=800; // canvas logical size; responsive draw will scale via CSS width
+  cnv.width=cnv.height=sizePx*dpr; cnv.style.width='100%'; cnv.style.height='auto';
+
+  let rng=makePRNG('auto');
+  let iter=0; let running=false; let tickHandle=null;
+
+  // Grid data: 0 empty, 1 = A, 2 = B
+  let cells=new Uint8Array(N*N);
+  let unhappyMask=new Uint8Array(N*N); // 1 if unhappy
+
+  function idx(x,y){return y*N + x}
+
+  // Neighbor iteration util (Moore neighborhood)
+  const neighD=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+  function eachNeighbor(x,y,fn){
+    if(torusChk.checked){
+      for(const [dx,dy] of neighD){ let nx=(x+dx+N)%N, ny=(y+dy+N)%N; fn(nx,ny) }
+    }else{
+      for(const [dx,dy] of neighD){ let nx=x+dx, ny=y+dy; if(nx>=0&&nx<N&&ny>=0&&ny<N) fn(nx,ny) }
+    }
+  }
+
+  function reseed(popVacancy=true){
+    iter=0; itEl.textContent=iter;
+    const vacPct=Number(vacRange.value)/100;
+    const occCount=Math.round(N*N*(1-vacPct));
+    cells.fill(0); unhappyMask.fill(0);
+    // equal A and B among occupied
+    let countA=Math.floor(occCount/2), countB=occCount-countA;
+    // fill an array of positions
+    const positions=[...Array(N*N).keys()];
+    // Fisher-Yates shuffle using rng
+    for(let i=positions.length-1;i>0;i--){ const j=(rng()* (i+1))|0; [positions[i],positions[j]]=[positions[j],positions[i]] }
+    // place agents
+    let p=0; while(countA-->0){ cells[positions[p++]]=1 }
+    while(countB-->0){ cells[positions[p++]]=2 }
+    // rest remain 0 as empty
+    computeHappiness();
+    draw();
+    updateKPI();
+  }
+
+  function rebuild(){
+    N=Number(sizeRange.value);
+    cells=new Uint8Array(N*N);
+    unhappyMask=new Uint8Array(N*N);
+    reseed();
+  }
+
+  function computeHappiness(){
+    const tol=Number(tolRange.value)/100;
+    let unhappyCount=0; let sumSi=0; let agentCount=0;
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const k=idx(x,y); const t=cells[k]; if(t===0){unhappyMask[k]=0; continue}
+        let same=0, occupied=0;
+        eachNeighbor(x,y,(nx,ny)=>{ const tt=cells[idx(nx,ny)]; if(tt!==0){ occupied++; if(tt===t) same++; }});
+        let Si= occupied? (same/occupied) : 1; // treat no neighbors as happy
+        sumSi += Si; agentCount++;
+        if(Si+1e-9 < tol){ unhappyMask[k]=1; unhappyCount++; } else { unhappyMask[k]=0 }
+      }
+    }
+    return {unhappyCount, sumSi, agentCount};
+  }
+
+  function step(){
+    iter++; itEl.textContent=iter;
+    const {unhappyCount, sumSi, agentCount}=computeHappiness();
+    // collect unhappy positions and empties
+    const unhappyIdx=[]; const empties=[];
+    for(let i=0;i<N*N;i++){ if(cells[i]===0) empties.push(i); else if(unhappyMask[i]) unhappyIdx.push(i); }
+    // move up to a capped batch to stabilize animation
+    const batch=Math.min(unhappyIdx.length, Math.max(1, Math.floor((N*N)*0.05)) );
+    // shuffle unhappy and empties
+    for(let i=unhappyIdx.length-1;i>0;i--){ const j=(rng()*(i+1))|0; [unhappyIdx[i],unhappyIdx[j]]=[unhappyIdx[j],unhappyIdx[i]] }
+    for(let i=empties.length-1;i>0;i--){ const j=(rng()*(i+1))|0; [empties[i],empties[j]]=[empties[j],empties[i]] }
+    for(let m=0;m<batch && m<unhappyIdx.length && m<empties.length;m++){
+      const from=unhappyIdx[m]; const to=empties[m]; const t=cells[from]; cells[from]=0; cells[to]=t;
+    }
+    draw();
+    // metrics update (include homophily)
+    updateKPI(sumSi, agentCount);
+  }
+
+  function updateKPI(sumSi=null, agentCount0=null){
+    const {unhappyCount, sumSi:sum2, agentCount:agents} = sumSi==null? computeHappiness() : {unhappyCount: (()=>{let c=0; for(let i=0;i<unhappyMask.length;i++) if(unhappyMask[i]) c++; return c;})(), sumSi, agentCount:agentCount0};
+    const unhappyPct = agents? (unhappyCount/agents*100):0;
+    unhappyEl.textContent = unhappyPct.toFixed(1)+"%";
+    meanSEl.textContent = (agents? ( (sum2||0)/agents ).toFixed(3):'0.000');
+    agentCountEl.textContent = agents.toString();
+    homEl.textContent = homophily().toFixed(3);
+  }
+
+  function homophily(){
+    // fraction of occupied neighbor pairs that are same-type (count each undirected pair once)
+    let same=0, total=0;
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const k=idx(x,y); const t=cells[k]; if(t===0) continue;
+        // right, down, down-right, down-left to count each pair once
+        const pairs=[[1,0],[0,1],[1,1],[-1,1]];
+        for(const [dx,dy] of pairs){
+          let nx=x+dx, ny=y+dy;
+          if(torusChk.checked){ nx=(nx+N)%N; ny=(ny+N)%N; }
+          else{ if(nx<0||nx>=N||ny<0||ny>=N) continue; }
+          const tt=cells[idx(nx,ny)]; if(tt===0) continue; total++; if(tt===t) same++;
+        }
+      }
+    }
+    return total? same/total : 0;
+  }
+
+  function draw(){
+    const W=cnv.width, H=cnv.height; ctx.save(); ctx.scale(dpr,dpr); // ensure crispness
+    ctx.clearRect(0,0,W,H);
+    const pad=8; const usable=Math.min((W/dpr)-pad*2,(H/dpr)-pad*2); const cell=Math.floor(usable/N);
+    const ox=((W/dpr)-cell*N)/2, oy=((H/dpr)-cell*N)/2; // center grid
+    // grid background
+    ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--bg');
+    ctx.fillRect(0,0,W/dpr,H/dpr);
+
+    // draw cells
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const k=idx(x,y); const t=cells[k];
+        const px=ox+x*cell, py=oy+y*cell;
+        if(t===0){ ctx.fillStyle=COLORS.E; }
+        else if(t===1){ ctx.fillStyle=COLORS.A; }
+        else { ctx.fillStyle=COLORS.B; }
+        ctx.fillRect(px,py,cell,cell);
+        // unhappy border
+        if(unhappyMask[k]===1){ ctx.lineWidth=Math.max(1, cell*0.15); ctx.strokeStyle=COLORS.ALERT; ctx.strokeRect(px+1,py+1,cell-2,cell-2); }
+      }
+    }
+
+    // grid lines
+    ctx.lineWidth=0.5; ctx.strokeStyle=COLORS.GRID; ctx.beginPath();
+    for(let i=0;i<=N;i++){ const gx=ox+i*cell; ctx.moveTo(gx,oy); ctx.lineTo(gx,oy+N*cell); }
+    for(let j=0;j<=N;j++){ const gy=oy+j*cell; ctx.moveTo(ox,gy); ctx.lineTo(ox+N*cell,gy); }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function run(){
+    if(running) return; running=true; btnRun.textContent='⏸ Pause'; btnRun.setAttribute('aria-pressed','true');
+    const stepPerFrame = Number(speedRange.value); // up to 8
+    function loop(){ if(!running) return; for(let i=0;i<stepPerFrame;i++) step(); tickHandle=requestAnimationFrame(loop) }
+    tickHandle=requestAnimationFrame(loop);
+  }
+  function pause(){ running=false; btnRun.textContent='▶︎ Run'; btnRun.setAttribute('aria-pressed','false'); if(tickHandle) cancelAnimationFrame(tickHandle) }
+
+  // ----------- Events
+  tolRange.addEventListener('input',()=>{tolVal.textContent=tolRange.value+'%'; computeHappiness(); draw(); updateKPI();});
+  vacRange.addEventListener('input',()=>{vacVal.textContent=vacRange.value+'%'; reseed();});
+  speedRange.addEventListener('input',()=>{speedVal.textContent=speedRange.value+'×'});
+  sizeRange.addEventListener('change',()=>{ sizeVal.textContent=sizeRange.value+'×'+sizeRange.value; rebuild(); });
+  torusChk.addEventListener('change',()=>{ computeHappiness(); draw(); updateKPI(); });
+  seedInput.addEventListener('change',()=>{ const s=seedInput.value.trim()||'auto'; seedEcho.textContent=s; rng=makePRNG(s); reseed(); });
+
+  btnRun.addEventListener('click',()=>{ running? pause() : run() });
+  btnStep.addEventListener('click',()=>{ pause(); step(); });
+  btnReset.addEventListener('click',()=>{ pause(); reseed(); });
+  btnShuffle.addEventListener('click',()=>{ // reshuffle occupants keeping same counts
+    pause(); const occ=[]; const empt=[]; for(let i=0;i<cells.length;i++){ if(cells[i]===0) empt.push(i); else occ.push(i); }
+    const vals=occ.map(i=>cells[i]); // current agents
+    const positions=[...occ,...empt]; // reshuffle everything, then place agents first
+    for(let i=positions.length-1;i>0;i--){ const j=(rng()*(i+1))|0; [positions[i],positions[j]]=[positions[j],positions[i]] }
+    cells.fill(0); for(let i=0;i<vals.length;i++) cells[positions[i]]=vals[i];
+    computeHappiness(); draw(); updateKPI();
+  });
+  btnRandomize.addEventListener('click',()=>{
+    pause(); tolRange.value= (rng()*100)|0; tolVal.textContent=tolRange.value+'%'; vacRange.value= 5 + ((rng()*46)|0); vacVal.textContent=vacRange.value+'%'; sizeRange.value= 18 + ((rng()*33)|0); sizeVal.textContent=sizeRange.value+'×'+sizeRange.value; rebuild();
+  });
+
+  btnExport.addEventListener('click',()=>{
+    // export the visible canvas as PNG
+    const url=cnv.toDataURL('image/png'); const a=document.createElement('a'); a.href=url; a.download='schelling-grid.png'; a.click();
+  });
+
+  btnSave.addEventListener('click',()=>{
+    const data={ N, cells:Array.from(cells), tol:Number(tolRange.value), vac:Number(vacRange.value), torus:torusChk.checked, iter, seed:seedInput.value||'auto' };
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='schelling-state.json'; a.click(); URL.revokeObjectURL(url);
+  });
+  fileLoad.addEventListener('change',(e)=>{
+    const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{
+      const data=JSON.parse(rd.result);
+      if(!data||!data.N||!data.cells){ alert('Invalid file'); return }
+      pause(); N=data.N; sizeRange.value=N; sizeVal.textContent=N+'×'+N; cells=new Uint8Array(data.cells); unhappyMask=new Uint8Array(N*N);
+      tolRange.value=Number(data.tol||30); tolVal.textContent=tolRange.value+'%'; vacRange.value=Number(data.vac||20); vacVal.textContent=vacRange.value+'%';
+      torusChk.checked=!!data.torus; iter=Number(data.iter||0); itEl.textContent=iter;
+      seedInput.value=data.seed||''; seedEcho.textContent=seedInput.value||'auto'; rng=makePRNG(seedInput.value||'auto');
+      computeHappiness(); draw(); updateKPI();
+    }catch(err){ alert('Failed to load: '+err.message) } };
+    rd.readAsText(f);
+  });
+
+  // ----------- Init
+  function onResize(){ const rect=cnv.getBoundingClientRect(); const targetW=Math.max(400, Math.min(900, rect.width)); cnv.width=targetW*dpr; cnv.height=targetW*dpr; draw(); }
+  window.addEventListener('resize', onResize);
+
+  // Seed handling
+  rng=makePRNG('auto'); seedEcho.textContent='auto';
+  reseed(); onResize(); updateKPI();
+})();
+</script>
+</body>
+</html>

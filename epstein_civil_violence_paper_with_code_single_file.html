@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Epstein's Civil Violence Model — Paper with Code (Single File)</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg: #0b0f16;
+    --ink: #e8eef7;
+    --muted: #98a4b5;
+    --panel: #101827;
+    --accent: #60a5fa;
+    --accent-2: #a78bfa;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --cop: #1e3a8a;
+    --citizen: #93c5fd;
+    --rebel: #ef4444;
+    --empty: #162235;
+    --gridline: #1f2a3d;
+    --card: #0f172a;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg: #f7fafc;
+      --ink: #0b1220;
+      --muted: #4b5563;
+      --panel: #ffffff;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --cop: #1e3a8a;
+      --citizen: #60a5fa;
+      --rebel: #dc2626;
+      --empty: #eef2f7;
+      --gridline: #e5e7eb;
+      --card: #ffffff;
+      --shadow: 0 10px 25px rgba(2,6,23,.08);
+    }
+  }
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    display:grid; grid-template-rows: auto 1fr auto; min-height:100dvh;
+  }
+  header{
+    position:sticky; top:0; z-index:10; background:linear-gradient(to bottom, color-mix(in oklab, var(--panel), transparent 0%), color-mix(in oklab, var(--panel), transparent 22%), transparent 100%);
+    backdrop-filter:saturate(1.2) blur(10px);
+    -webkit-backdrop-filter:saturate(1.2) blur(10px);
+    border-bottom:1px solid color-mix(in oklab, var(--ink), transparent 90%);
+  }
+  .wrap{max-width:1200px; margin-inline:auto; padding:14px clamp(12px, 4vw, 24px);} 
+  h1{margin:0; font-size:clamp(20px,4vw,28px); letter-spacing:.2px}
+  h1 small{display:block; font-weight:500; color:var(--muted); font-size:.75em}
+  
+  main{display:grid; grid-template-columns: 1fr; gap:16px; padding:clamp(10px,3vw,20px);} 
+  .layout{display:grid; gap:16px; grid-template-columns: 1fr;}
+  @media (min-width: 920px){
+    .layout{grid-template-columns: 320px minmax(0,1fr);} 
+  }
+  .card{background:var(--card); border:1px solid color-mix(in oklab, var(--ink), transparent 88%); border-radius:16px; box-shadow: var(--shadow);} 
+  .panel{padding:14px 14px 10px 14px;}
+  .controls .row{display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center; margin:10px 0}
+  .controls label{font-size:.9rem; color:var(--muted)}
+  .controls input[type="range"]{width:100%;}
+  .controls input[type="number"]{width:90px;}
+  .controls .num{display:flex; gap:8px; align-items:center;}
+  .controls .small{font-size:.8rem; color:var(--muted)}
+  .buttonbar{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
+  button, .chip{
+    appearance:none; border:1px solid color-mix(in oklab, var(--ink), transparent 80%); background:linear-gradient(to bottom, color-mix(in oklab, var(--panel), transparent 0%), color-mix(in oklab, var(--panel), transparent 30%)); color:var(--ink);
+    padding:10px 12px; border-radius:12px; font-weight:600; cursor:pointer; box-shadow: var(--shadow);
+  }
+  button:hover{filter:brightness(1.05)}
+  button:active{transform: translateY(1px)}
+  .chip{font-size:.85rem; padding:8px 10px;}
+  .badge{font-weight:700; padding:.2em .6em; border-radius:999px; display:inline-block; border:1px solid color-mix(in oklab, var(--ink), transparent 85%)}
+  .legend{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .dot{inline-size:14px; block-size:14px; border-radius:4px; display:inline-block; margin-right:6px; border:1px solid color-mix(in oklab, var(--ink), transparent 70%)}
+  .cit{background:var(--citizen)}
+  .cop{background:var(--cop)}
+  .reb{background:var(--rebel)}
+  .emp{background:var(--empty)}
+  .metrics{display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin:10px 0}
+  .metric{padding:10px; border-radius:12px; background:linear-gradient(to bottom, color-mix(in oklab, var(--panel), transparent 0%), color-mix(in oklab, var(--panel), transparent 30%)); border:1px solid color-mix(in oklab, var(--ink), transparent 85%)}
+  .metric b{font-size:1.1rem}
+  .bar{height:6px; background:color-mix(in oklab, var(--ink), transparent 90%); border-radius:999px; overflow:hidden; margin-top:6px}
+  .bar > span{display:block; height:100%; background:var(--accent)}
+  
+  .gridWrap{position:relative;}
+  canvas{display:block; width:100%; height:auto; border-radius:16px;}
+  .overlayHUD{position:absolute; inset:auto 8px 8px auto; display:flex; gap:6px;}
+  .overlayHUD .chip{backdrop-filter: blur(8px) saturate(1.2); -webkit-backdrop-filter: blur(8px) saturate(1.2);}
+  
+  details.paper{margin-top:8px}
+  details.paper > summary{cursor:pointer; font-weight:700; padding:12px 14px; border-bottom:1px solid color-mix(in oklab, var(--ink), transparent 88%)}
+  .paperBody{padding:14px;}
+  .paperBody h2{margin: .8em 0 .3em; font-size:clamp(18px, 2.6vw, 22px)}
+  .paperBody p{margin:.6em 0}
+  .paperBody code{background:color-mix(in oklab, var(--ink), transparent 92%); padding:.1em .35em; border-radius:.3em}
+  .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:.95em}
+  
+  footer{opacity:.8}
+  .note{color:var(--muted); font-size:.92rem}
+  .sr-only{position:absolute!important; width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Epstein's Civil Violence Model <small>Paper with Code — interactive, single-file, mobile-first</small></h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="layout">
+      <!-- LEFT: Controls / Metrics -->
+      <section class="card panel controls" aria-label="controls">
+        <h2 style="margin:0 0 6px">Controls</h2>
+        <div class="row">
+          <label for="legitimacy">Regime Legitimacy L <span id="legitimacyVal" class="badge">0.80</span></label>
+        </div>
+        <input id="legitimacy" type="range" min="0" max="1" step="0.01" value="0.8" aria-describedby="legitimacyHelp" />
+        <div id="legitimacyHelp" class="small">Lower L ⇒ higher grievance; G = H·(1−L)</div>
+
+        <div class="row" style="margin-top:14px">
+          <label for="copEff">Cop Effectiveness <span id="copEffVal" class="badge">0.50</span></label>
+        </div>
+        <input id="copEff" type="range" min="0" max="1" step="0.01" value="0.50" aria-describedby="copHelp" />
+        <div id="copHelp" class="small">Higher value ⇒ stronger suppression.</div>
+
+        <div class="row" style="margin-top:14px">
+          <label for="threshold">Activation Threshold T <span id="thresholdVal" class="badge">0.10</span></label>
+        </div>
+        <input id="threshold" type="range" min="0" max="0.6" step="0.01" value="0.10" aria-describedby="tHelp" />
+        <div id="tHelp" class="small">Citizen becomes rebel if (G − risk) &gt; T</div>
+
+        <div class="row" style="margin-top:14px">
+          <label for="vision">Vision radius (cells) <span id="visionVal" class="badge">1</span></label>
+        </div>
+        <input id="vision" type="range" min="1" max="4" step="1" value="1" aria-describedby="vHelp" />
+        <div id="vHelp" class="small">Neighborhood size for risk and suppression.</div>
+
+        <div class="row" style="margin-top:14px">
+          <label for="speed">Sim speed (ticks/sec) <span id="speedVal" class="badge">8</span></label>
+        </div>
+        <input id="speed" type="range" min="1" max="30" step="1" value="8" />
+
+        <div class="row" style="margin-top:14px">
+          <label for="size">Grid size <span id="sizeVal" class="badge">25</span></label>
+        </div>
+        <input id="size" type="range" min="10" max="60" step="1" value="25" />
+
+        <div class="row">
+          <div class="num"><label for="citDen">Citizen %</label><input id="citDen" type="number" min="0" max="100" step="1" value="70"></div>
+          <div class="num"><label for="copDen">Cop %</label><input id="copDen" type="number" min="0" max="100" step="1" value="5"></div>
+        </div>
+        <div class="row">
+          <div class="num"><label for="seed">Seed</label><input id="seed" type="number" value="1234"></div>
+          <div class="num"><label for="pulse">Pulse rebels</label><input id="pulse" type="checkbox" checked></div>
+        </div>
+
+        <div class="buttonbar">
+          <button id="btnStart" aria-pressed="true">⏸️ Pause</button>
+          <button id="btnStep">⏭️ Step</button>
+          <button id="btnReset">🔁 Reset</button>
+          <button id="btnRandomize">🎲 Re-seed</button>
+          <button id="btnExport">⬇️ Export JSON</button>
+          <button id="btnImport">⬆️ Import JSON</button>
+        </div>
+
+        <div class="legend" aria-label="legend">
+          <span class="dot cit" aria-hidden="true"></span><span class="small">Citizen</span>
+          <span class="dot cop" aria-hidden="true"></span><span class="small">Cop</span>
+          <span class="dot reb" aria-hidden="true"></span><span class="small">Rebel</span>
+          <span class="dot emp" aria-hidden="true"></span><span class="small">Empty</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><div class="small">Citizens</div><b id="mCit">0</b><div class="bar"><span id="bCit" style="width:0%"></span></div></div>
+          <div class="metric"><div class="small">Rebels</div><b id="mReb">0</b><div class="bar"><span id="bReb" style="width:0%"></span></div></div>
+          <div class="metric"><div class="small">Cops</div><b id="mCop">0</b><div class="bar"><span id="bCop" style="width:0%"></span></div></div>
+        </div>
+
+        <label class="small"><input id="showRisk" type="checkbox"> Show risk/grievance X‑ray overlay</label>
+      </section>
+
+      <!-- RIGHT: Visualization -->
+      <section class="card panel gridWrap" aria-label="visualization">
+        <canvas id="grid" width="900" height="900" aria-label="grid visualization" role="img"></canvas>
+        <div class="overlayHUD">
+          <span class="chip" id="tick">Tick: 0</span>
+          <span class="chip" id="fps">FPS: —</span>
+        </div>
+
+        <details class="paper" open>
+          <summary>📄 Paper (Abstract → Methods → Results → Discussion)</summary>
+          <div class="paperBody">
+            <h2>Abstract</h2>
+            <p>This single‑file, mobile‑first prototype implements a simplified variant of Epstein’s civil violence model. Citizens accumulate political grievance as a function of hardship and regime legitimacy. When the gap between grievance and perceived arrest risk exceeds a threshold, they become active rebels. Cops suppress nearby rebels with a configurable effectiveness. Local rules yield macroscopic dynamics—quiescence punctuated by outbursts—illustrating how decentralized interactions can generate civil unrest patterns.</p>
+            
+            <h2>Model</h2>
+            <p><b>Agents.</b> Each lattice cell is <i>empty</i>, <i>citizen</i>, <i>cop</i>, or <i>rebel</i>. Citizens have a fixed hardship <code>H∈U(0,1)</code>. Global legitimacy <code>L∈[0,1]</code> is controlled by slider.</p>
+            <p><b>Grievance.</b> <code>G = H · (1 − L)</code>.</p>
+            <p><b>Perceived risk.</b> With vision radius <code>v</code>, let <code>c</code> be # of cops in the v‑neighborhood. Risk is a saturating function of cops and effectiveness <code>E</code>:
+            <code>risk = 1 − exp(−k · E · c)</code> with <code>k = 0.9</code>.</p>
+            <p><b>Activation.</b> If <code>(G − risk) &gt; T</code> (threshold), a citizen becomes a rebel.</p>
+            <p><b>Suppression.</b> Each cop converts adjacent rebels (within <code>v</code>) back to citizens with probability <code>E</code> per rebel per tick.</p>
+            <p><b>Initialization.</b> A fraction of cells are seeded as citizens and cops; the rest empty. Seeded RNG ensures reproducibility.</p>
+            
+            <h2>Methods (Reproducibility)</h2>
+            <p>Use the controls to set <code>L</code>, <code>E</code>, <code>T</code>, <code>v</code>, grid size, and initial densities. Click <b>Re‑seed</b> after changing parameters affecting initialization. Use <b>Export JSON</b> to capture a full snapshot (parameters, seed, grid, hardships). <b>Import JSON</b> restores a prior snapshot.</p>
+            <p>Rendering uses a single <code>&lt;canvas&gt;</code> layer; an optional X‑ray overlays per‑cell <i>(G − risk)</i> (blue = low, red = high).</p>
+            
+            <h2>Results (Exploration Guide)</h2>
+            <p><b>Punctuated dynamics.</b> Lowering legitimacy triggers bursts of rebellion that are quickly suppressed at high effectiveness, producing sawtooth time series for rebels.</p>
+            <p><b>Vision matters.</b> Larger <code>v</code> boosts perceived risk and cop reach, dampening cascades. Small <code>v</code> can localize pockets that ignite waves.</p>
+            <p><b>Threshold effects.</b> Slight changes in <code>T</code> near the tipping region can flip the system between quiescence and persistent agitation.</p>
+            
+            <h2>Discussion (Limitations)</h2>
+            <p>This prototype omits movement, jail terms, and heterogeneity in risk aversion and vision. It is a didactic “paper with code” that preserves the core mechanism—grievance versus risk under legitimacy and policing—sufficient to produce meaningful qualitative behaviors.</p>
+            
+            <h2>How to cite</h2>
+            <p>Epstein, J. M. (2002). Modeling civil violence: An agent-based computational approach. <i>PNAS</i>, 99(suppl_3), 7243–7250. doi:10.1073/pnas.092080199.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap note">
+    Built for exploration. Keyboard: <span class="kbd">Space</span> play/pause, <span class="kbd">.</span> step, <span class="kbd">r</span> reset.
+  </footer>
+
+<script>
+(() => {
+  // --- Seeded RNG -----------------------------------------------------------
+  function LCG(seed){
+    let s = (seed >>> 0) || 1;
+    return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  }
+
+  // --- DOM short-hands ------------------------------------------------------
+  const $ = sel => document.querySelector(sel);
+  const gridCanvas = $('#grid');
+  const ctx = gridCanvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+  // --- Params ---------------------------------------------------------------
+  const sliders = {
+    L: $('#legitimacy'),
+    E: $('#copEff'),
+    T: $('#threshold'),
+    V: $('#vision'),
+    SPEED: $('#speed'),
+    SIZE: $('#size'),
+  };
+  const labels = {
+    L: $('#legitimacyVal'),
+    E: $('#copEffVal'),
+    T: $('#thresholdVal'),
+    V: $('#visionVal'),
+    SPEED: $('#speedVal'),
+    SIZE: $('#sizeVal'),
+  };
+
+  const inp = {
+    citDen: $('#citDen'),
+    copDen: $('#copDen'),
+    seed: $('#seed'),
+    pulse: $('#pulse'),
+    showRisk: $('#showRisk'),
+  };
+
+  const btn = {
+    start: $('#btnStart'),
+    step: $('#btnStep'),
+    reset: $('#btnReset'),
+    random: $('#btnRandomize'),
+    export: $('#btnExport'),
+    import: $('#btnImport'),
+  };
+
+  const hud = {
+    tick: $('#tick'),
+    fps: $('#fps'),
+    mCit: $('#mCit'), mReb: $('#mReb'), mCop: $('#mCop'),
+    bCit: $('#bCit'), bReb: $('#bReb'), bCop: $('#bCop'),
+  };
+
+  // --- Model state ----------------------------------------------------------
+  let rng = LCG(+inp.seed.value || 1234);
+  const TYPE_EMPTY = 0, TYPE_CIT = 1, TYPE_COP = 2, TYPE_REB = 3;
+  let N = +sliders.SIZE.value;
+  let grid = [];
+  let hardship = [];// per-cell H for citizens
+  let tick = 0;
+  let anim = { running: true, last: performance.now(), fpsA: [] };
+
+  function allocGrid(n){
+    grid = new Array(n*n).fill(0);
+    hardship = new Array(n*n).fill(0);
+  }
+
+  function idx(x,y){ return ((y+N)%N)*N + ((x+N)%N); } // torus wrap
+
+  function initGrid(){
+    N = +sliders.SIZE.value;
+    const pCit = Math.max(0, Math.min(1, (+inp.citDen.value)/100));
+    const pCop = Math.max(0, Math.min(1, (+inp.copDen.value)/100));
+    allocGrid(N);
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const r = rng();
+        let t = TYPE_EMPTY;
+        if(r < pCop){ t = TYPE_COP; }
+        else if(r < pCop + pCit){ t = TYPE_CIT; }
+        else t = TYPE_EMPTY;
+        grid[idx(x,y)] = t;
+        if(t === TYPE_CIT){ hardship[idx(x,y)] = rng(); }
+        else hardship[idx(x,y)] = 0;
+      }
+    }
+    tick = 0;
+  }
+
+  // --- Neighborhood counts --------------------------------------------------
+  function countCopsAround(x,y, V){
+    let c = 0;
+    for(let dy=-V; dy<=V; dy++){
+      for(let dx=-V; dx<=V; dx++){
+        if(dx===0 && dy===0) continue;
+        if(grid[idx(x+dx, y+dy)]===TYPE_COP) c++;
+      }
+    }
+    return c;
+  }
+
+  // --- Update step ----------------------------------------------------------
+  function step(){
+    const L = +sliders.L.value;
+    const E = +sliders.E.value;
+    const T = +sliders.T.value;
+    const V = +sliders.V.value;
+    const k = 0.9; // risk scale
+
+    // Precompute cop counts for all cells
+    const copCounts = new Array(N*N).fill(0);
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        copCounts[idx(x,y)] = countCopsAround(x,y,V);
+      }
+    }
+
+    // Citizens decide to rebel
+    const next = grid.slice();
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        if(grid[i]===TYPE_CIT){
+          const H = hardship[i] || 0;
+          const G = H * (1 - L);
+          const c = copCounts[i];
+          const risk = 1 - Math.exp(-k * E * c);
+          if((G - risk) > T){ next[i] = TYPE_REB; }
+        }
+      }
+    }
+
+    // Cops suppress rebels
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        if(grid[i]===TYPE_COP){
+          for(let dy=-V; dy<=V; dy++){
+            for(let dx=-V; dx<=V; dx++){
+              if(dx===0 && dy===0) continue;
+              const j = idx(x+dx, y+dy);
+              if(next[j]===TYPE_REB && rng() < E){
+                next[j] = TYPE_CIT;
+                hardship[j] = hardship[j] || rng(); // ensure citizen has H
+              }
+            }
+          }
+        }
+      }
+    }
+
+    grid = next;
+    tick++;
+  }
+
+  // --- Drawing --------------------------------------------------------------
+  function resizeCanvas(){
+    const cssW = gridCanvas.clientWidth;
+    gridCanvas.width = Math.round(cssW * dpr);
+    gridCanvas.height = Math.round(cssW * dpr);
+  }
+
+  function draw(){
+    const W = gridCanvas.width, H = gridCanvas.height;
+    const cell = Math.floor(W / N);
+    ctx.clearRect(0,0,W,H);
+
+    // background grid
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--empty').trim();
+    ctx.fillRect(0,0,W,H);
+
+    const showRisk = inp.showRisk.checked;
+    const L = +sliders.L.value, E = +sliders.E.value, V = +sliders.V.value;
+    const k = 0.9;
+
+    // optional precompute risk overlay
+    let copCounts=null;
+    if(showRisk){
+      copCounts = new Array(N*N).fill(0);
+      for(let y=0;y<N;y++){
+        for(let x=0;x<N;x++) copCounts[idx(x,y)] = countCopsAround(x,y,V);
+      }
+    }
+
+    const palette = {
+      empty: getCSS('--empty'),
+      citizen: getCSS('--citizen'),
+      cop: getCSS('--cop'),
+      rebel: getCSS('--rebel'),
+      gridline: getCSS('--gridline'),
+    };
+
+    // Draw cells
+    const pulse = inp.pulse.checked ? (0.5 + 0.5*Math.sin(performance.now()/250)) : 1;
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const i = idx(x,y);
+        const t = grid[i];
+        const X = x*cell, Y = y*cell;
+
+        if(t===TYPE_EMPTY){
+          // subtle checker for empties
+          ctx.fillStyle = palette.empty;
+          ctx.fillRect(X,Y,cell,cell);
+        }else if(t===TYPE_CIT){
+          ctx.fillStyle = palette.citizen;
+          ctx.fillRect(X+1,Y+1,cell-2,cell-2);
+        }else if(t===TYPE_COP){
+          ctx.fillStyle = palette.cop;
+          ctx.fillRect(X+1,Y+1,cell-2,cell-2);
+        }else if(t===TYPE_REB){
+          // pulsing red
+          ctx.fillStyle = palette.rebel;
+          const inset = Math.floor(1 + 2*pulse);
+          ctx.fillRect(X+inset, Y+inset, cell-2*inset, cell-2*inset);
+        }
+
+        // X‑ray overlay: color by (G - risk)
+        if(showRisk){
+          let v = 0;
+          if(grid[i]===TYPE_CIT || grid[i]===TYPE_REB){
+            const Hc = hardship[i] || 0;
+            const G = Hc*(1-L);
+            const c = copCounts[i];
+            const risk = 1 - Math.exp(-k * E * c);
+            v = G - risk; // can be negative
+            // map v in [-1, +1] to blue→white→red
+            const vv = Math.max(-1, Math.min(1, v));
+            const r = Math.floor( (vv>0? vv:0) * 255 );
+            const b = Math.floor( (vv<0? -vv:0) * 255 );
+            const a = 0.25 + 0.35*Math.abs(vv);
+            ctx.fillStyle = `rgba(${r}, ${Math.floor(40)}, ${b}, ${a})`;
+            ctx.fillRect(X+1,Y+1,cell-2,cell-2);
+          }
+        }
+      }
+    }
+
+    // grid lines
+    ctx.strokeStyle = palette.gridline;
+    ctx.lineWidth = Math.max(1, Math.floor(dpr));
+    ctx.beginPath();
+    for(let i=0;i<=N;i++){
+      const p = i*cell+0.5;
+      ctx.moveTo(0,p); ctx.lineTo(W,p);
+      ctx.moveTo(p,0); ctx.lineTo(p,H);
+    }
+    ctx.stroke();
+  }
+
+  function getCSS(varname){
+    return getComputedStyle(document.documentElement).getPropertyValue(varname).trim();
+  }
+
+  // --- Metrics --------------------------------------------------------------
+  function updateMetrics(){
+    let cCit=0, cReb=0, cCop=0;
+    for(let i=0;i<grid.length;i++){
+      if(grid[i]===TYPE_CIT) cCit++;
+      else if(grid[i]===TYPE_REB) cReb++;
+      else if(grid[i]===TYPE_COP) cCop++;
+    }
+    const total = grid.length;
+    hud.mCit.textContent = cCit.toString();
+    hud.mReb.textContent = cReb.toString();
+    hud.mCop.textContent = cCop.toString();
+    hud.bCit.style.width = (100*cCit/total).toFixed(1)+'%';
+    hud.bReb.style.width = (100*cReb/total).toFixed(1)+'%';
+    hud.bCop.style.width = (100*cCop/total).toFixed(1)+'%';
+    hud.tick.textContent = 'Tick: ' + tick;
+  }
+
+  // --- Animation loop -------------------------------------------------------
+  function loop(now){
+    const spd = +sliders.SPEED.value; // ticks per second
+    const dt = now - anim.last;
+    anim.last = now;
+    // fps
+    const instFPS = 1000 / Math.max(1, dt);
+    anim.fpsA.push(instFPS); if(anim.fpsA.length>20) anim.fpsA.shift();
+    const fps = anim.fpsA.reduce((a,b)=>a+b,0)/anim.fpsA.length;
+    hud.fps.textContent = 'FPS: ' + fps.toFixed(0);
+
+    if(anim.running){
+      // accumulate time to step at desired rate
+      loop.acc = (loop.acc || 0) + dt;
+      const stepMS = 1000/spd;
+      while(loop.acc >= stepMS){
+        step();
+        loop.acc -= stepMS;
+      }
+    }
+
+    draw();
+    updateMetrics();
+    requestAnimationFrame(loop);
+  }
+
+  // --- UI wiring ------------------------------------------------------------
+  function syncLabels(){
+    labels.L.textContent = (+sliders.L.value).toFixed(2);
+    labels.E.textContent = (+sliders.E.value).toFixed(2);
+    labels.T.textContent = (+sliders.T.value).toFixed(2);
+    labels.V.textContent = sliders.V.value;
+    labels.SPEED.textContent = sliders.SPEED.value;
+    labels.SIZE.textContent = sliders.SIZE.value;
+  }
+
+  for(const k in sliders){
+    sliders[k].addEventListener('input', syncLabels);
+  }
+
+  btn.start.addEventListener('click', () => {
+    anim.running = !anim.running;
+    btn.start.textContent = anim.running ? '⏸️ Pause' : '▶️ Play';
+    btn.start.setAttribute('aria-pressed', anim.running ? 'true':'false');
+  });
+  btn.step.addEventListener('click', () => { if(!anim.running){ step(); draw(); updateMetrics(); }});
+  btn.reset.addEventListener('click', () => { initGrid(); });
+  btn.random.addEventListener('click', () => { rng = LCG(+inp.seed.value||Math.floor(Math.random()*1e9)); initGrid(); });
+
+  // Export/Import JSON
+  btn.export.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(serialize(), null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'epstein_civil_violence_snapshot.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  btn.import.addEventListener('click', async () => {
+    const pick = document.createElement('input');
+    pick.type='file'; pick.accept='application/json';
+    pick.onchange = async () => {
+      const f = pick.files[0]; if(!f) return;
+      const text = await f.text();
+      try{ const obj = JSON.parse(text); deserialize(obj); } catch(e){ alert('Invalid JSON: '+e.message); }
+    };
+    pick.click();
+  });
+
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    if(e.code==='Space'){ e.preventDefault(); btn.start.click(); }
+    if(e.key==='.' || e.code==='Period'){ if(!anim.running){ btn.step.click(); } }
+    if(e.key==='r'){ btn.reset.click(); }
+  });
+
+  // Resize
+  const ro = new ResizeObserver(resizeCanvas); ro.observe(gridCanvas);
+
+  function serialize(){
+    return {
+      meta: { name: "Epstein Civil Violence — Paper with Code", version: 1 },
+      params: {
+        L:+sliders.L.value, E:+sliders.E.value, T:+sliders.T.value, V:+sliders.V.value,
+        speed:+sliders.SPEED.value, size:+sliders.SIZE.value,
+        citDen:+inp.citDen.value, copDen:+inp.copDen.value, pulse:!!inp.pulse.checked,
+        seed:+inp.seed.value
+      },
+      tick,
+      grid: Array.from(grid),
+      hardship: Array.from(hardship)
+    };
+  }
+
+  function deserialize(s){
+    if(!s || !s.params) throw new Error('Missing params');
+    sliders.L.value = s.params.L; sliders.E.value = s.params.E; sliders.T.value = s.params.T;
+    sliders.V.value = s.params.V; sliders.SPEED.value = s.params.speed; sliders.SIZE.value = s.params.size;
+    inp.citDen.value = s.params.citDen; inp.copDen.value = s.params.copDen; inp.pulse.checked = !!s.params.pulse;
+    inp.seed.value = s.params.seed;
+    rng = LCG(+inp.seed.value || 1234);
+    allocGrid(s.params.size);
+    grid.set(s.grid); hardship.set(s.hardship);
+    tick = s.tick || 0;
+    syncLabels(); draw(); updateMetrics();
+  }
+
+  // --- Boot -----------------------------------------------------------------
+  syncLabels(); initGrid(); resizeCanvas(); updateMetrics();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
