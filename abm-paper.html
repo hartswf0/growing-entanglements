@@ -289,6 +289,10 @@ blockquote {
 .simulation-embed .prompt-tab details[open] summary::before {
     transform: rotate(90deg);
 }
+.simulation-embed .prompt-tab summary:hover {
+    color: var(--link);
+    background-color: #f5f5f5;
+}
 .simulation-embed .prompt-tab pre {
     margin: 0.5em 1em 1em 1em; /* Padding inside the tab */
     background-color: #fcfcfc;
@@ -412,7 +416,7 @@ ul.prototype-list > li > details > p {
         <h1>Probabilistic Cultural Systems Ontology: Modeling the (Re)Construction of Historical Narratives</h1>
         <div style="text-align: center; font-size: 10pt; margin-top: -0.5em; margin-bottom: 1em; color: #555;">Watson Hartsoe</div>
         <div class="section-header-simulations">
-            Simulations: <a href="https://your-github-repo.github.io/demos/" target="_blank">https://your-github-repo.github.io/demos/</a>
+            Simulations: <a href="./" target="_blank">./</a>
         </div>
     </header>
 
@@ -795,7 +799,7 @@ The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. Th
 Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
 &lt;/task&gt;
 &lt;instructions&gt;
-1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells).
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing a city.
 2.  **Agent Types**: Two types of agents (e.g., Type A, Type B) and 'empty' cells.
 3.  **Initial State**: Randomly distribute Type A and Type B agents evenly across the grid, with a specified percentage of 'empty' cells.
 4.  **Key Parameters (Sliders)**:
@@ -1456,11 +1460,11 @@ Generate the interactive {{ abm_name }} simulation file.
                     <div class="prototype-demos">
                         <details class="launch-prototype">
                             <summary>Launch Lyrael-02 (Tool for noticing systems)</summary>
-                            <iframe data-demo-file="INVASION/lyrael-02.html" title="Lyrael-02 Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="lyrael-02.html" title="Lyrael-02 Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                         <details class="launch-prototype">
                             <summary>Launch Lyrael-03 (Practicing cunning under pressure)</summary>
-                            <iframe data-demo-file="INVASION/lyrael-03.html" title="Lyrael-03 Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="lyrael-03.html" title="Lyrael-03 Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                     </div>
                 </details>
@@ -1477,7 +1481,7 @@ Generate the interactive {{ abm_name }} simulation file.
                     <div class="prototype-demos">
                         <details class="launch-prototype">
                             <summary>Launch Duviii-43 (Psycho-symbolic observation zone)</summary>
-                            <iframe data-demo-file="LIB/duviii-43.html" title="Duviii-43 Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="duviii-43.html" title="Duviii-43 Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                     </div>
                 </details>
@@ -1494,15 +1498,15 @@ Generate the interactive {{ abm_name }} simulation file.
                     <div class="prototype-demos">
                         <details class="launch-prototype">
                             <summary>Launch Zylos-00 (The beginning of expansion)</summary>
-                            <iframe data-demo-file="INVASION/zylos-00.html" title="Zylos-00 Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="zylos-00.html" title="Zylos-00 Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                         <details class="launch-prototype">
                             <summary>Launch Zylos-04b (The pattern fracturing)</summary>
-                            <iframe data-demo-file="INVASION/zylos-04b.html" title="Zylos-04b Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="zylos-04b.html" title="Zylos-04b Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                         <details class="launch-prototype">
                             <summary>Launch Zylos-Invasion (Empire under stress)</summary>
-                            <iframe data-demo-file="INVASION/zylos-invasion.html" title="Zylos-Invasion Simulation" frameborder="0" loading="lazy"></iframe>
+                            <iframe data-demo-file="zylos-invasion.html" title="Zylos-Invasion Simulation" frameborder="0" loading="lazy"></iframe>
                         </details>
                     </div>
                 </details>
@@ -1706,8 +1710,8 @@ Generate the interactive {{ abm_name }} simulation file.
     // --- Configuration for demo URLs ---
     // IMPORTANT: Update this BASE_DEMO_URL to your actual hosting path (e.g., GitHub Pages).
     // All iframe src and direct launch links will use this base.
-    const BASE_DEMO_URL = "https://your-github-repo.github.io/demos/"; 
-    // Example for local testing: const BASE_DEMO_URL = "./"; 
+    // Example: const BASE_DEMO_URL = "https://your-username.github.io/your-repo-name/";
+    const BASE_DEMO_URL = "./"; 
     // Example for sub-directory: const BASE_DEMO_URL = "./my-simulations/";
 
     // Function to update the src attributes of iframes and href of launch buttons
@@ -1736,17 +1740,17 @@ Generate the interactive {{ abm_name }} simulation file.
             { selector: 'iframe[data-demo-file="ccim_cross_cultural_interaction_model_single_file.html"]', file: "ccim_cross_cultural_interaction_model_single_file.html" },
 
 
-            // Appendix A Prototypes (example with subdirectories)
+            // Appendix A Prototypes (example with subdirectories in previous version, now flattened)
             { selector: 'iframe[data-demo-file="spectral-negotiation.html"]', file: "spectral-negotiation.html" },
             { selector: 'iframe[data-demo-file="info-arch-nav.html"]', file: "info-arch-nav.html" },
             { selector: 'iframe[data-demo-file="flux-field.html"]', file: "flux-field.html" },
             { selector: 'iframe[data-demo-file="Resistance-Topology-Visualization.html"]', file: "Resistance-Topology-Visualization.html" },
-            { selector: 'iframe[data-demo-file="INVASION/lyrael-02.html"]', file: "INVASION/lyrael-02.html" },
-            { selector: 'iframe[data-demo-file="INVASION/lyrael-03.html"]', file: "INVASION/lyrael-03.html" },
-            { selector: 'iframe[data-demo-file="LIB/duviii-43.html"]', file: "LIB/duviii-43.html" },
-            { selector: 'iframe[data-demo-file="INVASION/zylos-00.html"]', file: "INVASION/zylos-00.html" },
-            { selector: 'iframe[data-demo-file="INVASION/zylos-04b.html"]', file: "INVASION/zylos-04b.html" },
-            { selector: 'iframe[data-demo-file="INVASION/zylos-invasion.html"]', file: "INVASION/zylos-invasion.html" }
+            { selector: 'iframe[data-demo-file="lyrael-02.html"]', file: "lyrael-02.html" },
+            { selector: 'iframe[data-demo-file="lyrael-03.html"]', file: "lyrael-03.html" },
+            { selector: 'iframe[data-demo-file="duviii-43.html"]', file: "duviii-43.html" },
+            { selector: 'iframe[data-demo-file="zylos-00.html"]', file: "zylos-00.html" },
+            { selector: 'iframe[data-demo-file="zylos-04b.html"]', file: "zylos-04b.html" },
+            { selector: 'iframe[data-demo-file="zylos-invasion.html"]', file: "zylos-invasion.html" }
         ];
 
         demoElements.forEach(item => {
