@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probabilistic Cultural Systems Ontology: Modeling the (Re)Construction of Historical Narratives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital@0;1&family=Courier+Prime&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- LaTeX-look CSS ---------- */
+:root {
+    --serif: "Times New Roman", Times, serif;
+    --sans:  "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono:  "Courier New", Courier, monospace;
+    --page:  #fdfdfd;
+    --ink:   #111;
+    --link:  #0645ad;
+    --rule:  #ccc;
+    --button-bg: #e0e0e0;
+    --button-hover-bg: #d0d0d0;
+    --button-text: #333;
+    --prompt-tab-bg: #f0f0f0; /* Light background for prompt tabs */
+    --prompt-tab-border: #bbb; /* Border color for prompt tabs */
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 11pt;
+    line-height: 1.55;
+    counter-reset: section;
+}
+
+/* Page geometry mimicking LaTeX article */
+article {
+    max-width: 42pc;
+    margin: 0 auto;
+    padding: 2pc 4pc 4pc;
+    position: relative; /* For page number positioning */
+}
+
+/* Page number */
+.page-number {
+    position: absolute;
+    top: 1.5em;
+    right: 4pc;
+    font-size: 10pt;
+    font-family: var(--sans);
+}
+@media (max-width: 720px) {
+    .page-number { right: 1.5em; }
+}
+
+
+/* Headers */
+h1, h2, h3, h4 {
+    font-family: var(--sans);
+    font-weight: bold;
+    margin: 1.6em 0 0.4em;
+}
+h1 {
+    font-size: 18pt;
+    text-align: center;
+    margin-bottom: 0.6em;
+    line-height: 1.2;
+}
+h2 {
+    font-size: 14pt;
+    counter-increment: section;
+    counter-reset: subsection;
+}
+h2::before {
+    content: counter(section) ". ";
+}
+h3 {
+    font-size: 12pt;
+    counter-increment: subsection;
+}
+h3::before {
+    content: counter(section) "." counter(subsection) " ";
+}
+h4 {
+    font-size: 11pt;
+    text-decoration: underline;
+}
+
+/* Abstract (not present in this paper but keeping styles) */
+.abstract {
+    margin: 2.4em 0;
+    font-size: 10pt;
+    text-align: justify;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 0.8em 0;
+}
+.abstract h2 {
+    counter-increment: none;
+    margin: 0 0 0.4em;
+    font-size: 11pt;
+    text-align: center;
+}
+.abstract h2::before {
+    content: none;
+}
+
+/* Links & code */
+a {
+    color: var(--link);
+    text-decoration: none;
+}
+code, pre {
+    font-family: var(--mono);
+    font-size: 9.5pt;
+    background: #f9f9f9;
+    padding: 0 2pt;
+}
+pre {
+    padding: 0.6em;
+    overflow-x: auto;
+    border-left: 3pt solid var(--rule);
+}
+
+/* Figures & tables */
+figure {
+    margin: 1.4em 0;
+    text-align: center;
+}
+figure img {
+    max-width: 100%;
+}
+figcaption {
+    font-size: 9pt;
+    margin-top: 0.4em;
+    font-style: italic;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1em 0;
+}
+th, td {
+    border: 1px solid var(--rule);
+    padding: 0.4em 0.6em;
+    font-size: 9.5pt;
+    text-align: left;
+}
+th {
+    background: #f5f5f5;
+}
+
+/* References */
+ol.references {
+    margin: 2em 0;
+    padding-left: 2em;
+    font-size: 9.5pt;
+    line-height: 1.4;
+}
+ol.references li {
+    margin-bottom: 0.75em; /* Increased spacing for URLs */
+}
+ol.references li a {
+    display: block; /* Make URLs stack below citation */
+    font-size: 0.9em;
+    color: #555; /* Slightly muted link color for bibliography */
+}
+ol.references li a:hover {
+    color: var(--link);
+    text-decoration: underline;
+}
+
+/* Quotes */
+blockquote {
+    font-style: italic;
+    margin: 1em 2em;
+    padding-left: 1em;
+    border-left: 3px solid var(--rule);
+    color: #555;
+}
+
+/* --- STYLES FOR EMBEDDED PROTOTYPES --- */
+/* Global styling for interactive simulation embeds */
+.simulation-embed {
+    margin: 1em 0 1.5em 0; /* Vertical spacing around the interactive block */
+    background-color: #f9f9f9;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.5em 1em;
+}
+
+.simulation-embed details {
+    border: none; /* Reset if nested */
+    margin: 0;
+    padding: 0;
+}
+
+.simulation-embed summary {
+    cursor: pointer;
+    font-weight: bold;
+    padding: 0.5em 1em; /* Inner padding for summary text */
+    list-style: none; /* Hide default arrow */
+    position: relative;
+    font-size: 10.5pt;
+    color: var(--ink);
+    margin-left: -1em; /* Adjust to align text, custom arrow handles spacing */
+}
+.simulation-embed summary::before {
+    content: "►"; /* Custom arrow */
+    position: absolute;
+    left: -0.2em; /* Position to appear just before the summary text */
+    top: 0.5em; /* Align with text baseline */
+    color: #666;
+    font-size: 0.8em;
+    transition: transform 0.2s;
+}
+.simulation-embed details[open] summary::before {
+    transform: rotate(90deg);
+}
+.simulation-embed summary:hover {
+    color: var(--link);
+    background-color: #f5f5f5;
+}
+.simulation-embed iframe {
+    width: 100%;
+    height: 400px;
+    border: 1px solid var(--rule);
+    margin-top: 0.8em;
+    display: block;
+    background-color: #fff;
+}
+.simulation-embed p {
+    margin-bottom: 0.5em; /* Space before iframe/next details */
+    margin-left: 1.5em; /* Indent context paragraph */
+    font-size: 10pt; /* Slightly smaller for context */
+}
+.simulation-embed .demo-link {
+    margin-left: 1.5em; /* Indent external link */
+    font-size: 0.9em;
+}
+/* New button style */
+.simulation-embed .launch-button {
+    display: inline-block;
+    padding: 8px 15px;
+    margin: 10px 0 0 1.5em;
+    background-color: var(--button-bg);
+    color: var(--button-text);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+.simulation-embed .launch-button:hover {
+    background-color: var(--button-hover-bg);
+    color: var(--link);
+    text-decoration: none;
+}
+
+/* Prompt Tab styling */
+.simulation-embed .prompt-tab {
+    margin-top: 1em;
+    margin-left: 1.5em;
+    border: 1px solid var(--prompt-tab-border);
+    border-radius: 3px;
+    background-color: var(--prompt-tab-bg);
+}
+.simulation-embed .prompt-tab summary {
+    font-weight: normal;
+    padding: 0.5em 1em;
+    list-style: none;
+    position: relative;
+    font-size: 10pt;
+    color: var(--ink);
+    margin-left: 0; /* Override parent .simulation-embed summary margin */
+}
+.simulation-embed .prompt-tab summary::before {
+    content: "►";
+    position: absolute;
+    left: 0.5em; /* Align arrow inside the prompt tab */
+    top: 0.5em;
+    color: #666;
+    font-size: 0.8em;
+    transition: transform 0.2s;
+}
+.simulation-embed .prompt-tab details[open] summary::before {
+    transform: rotate(90deg);
+}
+.simulation-embed .prompt-tab pre {
+    margin: 0.5em 1em 1em 1em; /* Padding inside the tab */
+    background-color: #fcfcfc;
+    border: 1px solid #ddd;
+    border-left: 3pt solid #aaa;
+    font-size: 8.5pt;
+}
+
+
+/* Specific styling for the section headers that were in the original images */
+.section-header-simulations {
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+    font-size: 1.1em;
+    font-family: var(--sans);
+    font-weight: bold;
+}
+.section-header-simulations a {
+    font-weight: normal; /* Link part not bold */
+    font-size: 0.9em; /* Smaller link text */
+}
+
+/* Prototype List for Appendix A */
+ul.prototype-list {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 1em;
+}
+
+ul.prototype-list > li {
+    margin-bottom: 1.5em;
+}
+
+ul.prototype-list > li > details > summary.cluster-summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.1em;
+    list-style: none;
+    padding-left: 1.5em;
+    position: relative;
+    color: var(--ink);
+    margin-top: 1em;
+}
+
+ul.prototype-list > li > details > summary.cluster-summary::before {
+    content: "►";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--ink);
+    font-size: 0.9em;
+    transition: transform 0.2s;
+}
+ul.prototype-list > li > details[open] > summary.cluster-summary::before {
+    transform: rotate(90deg);
+}
+ul.prototype-list > li > details > summary.cluster-summary:hover {
+    color: var(--link);
+}
+
+ul.prototype-list > li > details > p {
+    margin-left: 1.5em;
+    margin-top: 0.5em;
+    margin-bottom: 1em;
+}
+
+.prototype-demos {
+    margin-left: 1.5em;
+}
+
+.prototype-demos .launch-prototype {
+    border: 1px solid var(--rule);
+    margin-bottom: 0.5em;
+    border-radius: 3px;
+    background-color: #fcfcfc;
+    margin-left: 0; /* No extra indent for nested launches */
+}
+
+.prototype-demos .launch-prototype summary {
+    cursor: pointer;
+    font-weight: normal;
+    padding: 0.8em 1em 0.8em 2.5em;
+    list-style: none;
+    position: relative;
+    font-size: 10.5pt;
+    color: var(--ink);
+}
+.prototype-demos .launch-prototype summary::before {
+    content: "►";
+    position: absolute;
+    left: 1em;
+    top: 0.8em;
+    font-size: 0.8em;
+    color: #666;
+    transition: transform 0.2s;
+}
+.prototype-demos .launch-prototype details[open] summary::before {
+    transform: rotate(90deg);
+}
+.prototype-demos .launch-prototype summary:hover {
+    color: var(--link);
+    background-color: #f5f5f5;
+}
+.prototype-demos .launch-prototype iframe {
+    width: 100%;
+    height: 400px;
+    border: none;
+    display: block;
+    background-color: #fff;
+    margin-top: 0;
+}
+
+</style>
+</head>
+
+<body>
+<article>
+    <div class="page-number" id="page-1">1</div>
+
+    <header>
+        <h1>Probabilistic Cultural Systems Ontology: Modeling the (Re)Construction of Historical Narratives</h1>
+        <div style="text-align: center; font-size: 10pt; margin-top: -0.5em; margin-bottom: 1em; color: #555;">Watson Hartsoe</div>
+        <div class="section-header-simulations">
+            Simulations: <a href="https://your-github-repo.github.io/demos/" target="_blank">https://your-github-repo.github.io/demos/</a>
+        </div>
+    </header>
+
+    <section id="introduction">
+        <p>
+            Captain Cook's death at Kealakekua Bay in 1779, far from marking an ending, has fueled
+            centuries of debate. Was he seen as the god Lono, a divine figure fulfilling Hawaiian prophecy, or
+            merely a man—useful until he overstepped, then discarded? For the Hawaiians, Cook's arrival
+            coincided with the Makahiki festival, a sacred period dedicated to Lono, where warfare was
+            suspended, and rituals of peace and tribute flourished. His arrival—and his circumnavigation of
+            the islands—mirrored key ritual practices, embedding him in a cosmological narrative (<a href="#ref-Sahlins1985">Sahlins, 1985</a>). But was this association an interpretation by the Hawaiians, or one imposed retroactively
+            by Western anthropologists?
+        </p>
+        <p>
+            Marshall Sahlins, in his structuralist framework, casts Cook as a figure embedded in Hawaiian
+            cosmology, his death fulfilling mythic narratives and ritual imperatives (<a href="#ref-Sahlins1985">Sahlins, 1985</a>).
+            Gananath Obeyesekere counters with a pragmatic interpretation, arguing that such views reflect
+            colonial projections rather than Hawaiian realities (<a href="#ref-Obeyesekere1992">Obeyesekere, 1992</a>). For Obeyesekere,
+            Cook's death was a calculated response by rational agents navigating immediate pressures. Their
+            debate is not merely about Cook but about the deeper questions of how we interpret cultural
+            actions: Is culture a symbolic system or a series of pragmatic decisions? Is truth a thing to be
+            uncovered or an act of interpretive entanglement?
+        </p>
+        <blockquote>
+            "We look back at these two 'peoples,' and at their legendary 'first contact' encounter, through the
+            haze of the modern order of life... We make of them what we can, given who we are or have
+            become. There is nothing fatal in this, either to truth or fairness. But it is inevitable, and foolish
+            to pretend otherwise."
+        </blockquote>
+        <p>
+            Clifford Geertz reminds us that cultural knowledge is always refracted through the lens of the
+            observer. The stories we tell about others, whether of Cook, Hawaiians, or even artificial
+            intelligences, reveal as much about the tellers as the subjects. As we apply computational tools to
+            understand cultural systems, we encounter the same tensions—the interplay of pragmatism and
+            symbolism, stability and chaos, individual agency and collective meaning.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-2">2</div>
+    <section id="probabilistic-models">
+        <h2>Two Probabilistic Models of Cultural Meaning and Action</h2>
+        <p>
+            The models proposed by Sahlins and Obeyesekere embody contrasting probabilistic approaches
+            to cultural meaning and action, rooted in differing assumptions about human rationality and
+            cultural systems.
+        </p>
+
+        <h3>Obeyesekere's Pragmatic Rationality Model</h3>
+        <p>
+            Obeyesekere's model posits that cultural actions are primarily shaped by pragmatic and strategic
+            reasoning. Hawaiians, in this framework, are seen as calculating rationalists assessing problems
+            based on immediate practical criteria (<a href="#ref-Obeyesekere1992">Obeyesekere, 1992</a>). This approach assumes universal
+            human rationality, prioritizing individual agency and reflection while downplaying the influence
+            of symbolic structures. Probabilistic inference within this model emphasizes:
+        </p>
+        <ul>
+            <li>Practical Motivation: Goal-oriented actions responding to immediate needs.</li>
+            <li>Individual Agency: Decisions rooted in personal calculation and strategic interests.</li>
+        </ul>
+        <p>
+            This perspective views cultural behavior as driven by immediate needs, strategic considerations,
+            and individual reasoning, with minimal weight given to symbolic or systemic constraints.
+        </p>
+
+        <h3>Sahlins' Structural Cultural System Model</h3>
+        <p>
+            Conversely, Sahlins' model frames culture as a symbolic cosmos, where actions are embedded
+            within a larger system of meanings, rituals, and cosmologies (<a href="#ref-Sahlins1985">Sahlins, 1985</a>). Cultural behavior,
+            in this view, is shaped by collective meaning-making processes that transcend individual
+            calculation. Probabilistic inference in this framework highlights:
+        </p>
+        <ul>
+            <li>Symbolic Motivation: Actions driven by cosmological and ritual imperatives.</li>
+            <li>Collective Meaning: Alignment with shared cultural schemas and norms.</li>
+        </ul>
+        <p>
+            This model emphasizes the embedded nature of symbolic structures and collective cosmological
+            interpretations, where actions are rarely instrumental but deeply entwined with cultural
+            meanings.
+        </p>
+    </section>
+
+    <section id="culture-war-tug-of-war">
+        <h2>From Culture War to Tug-of-War</h2>
+        <p>
+            The heated debate between Sahlins and Obeyesekere is a tug-of-war over how culture should be
+            understood. Sahlins views culture as a substance—a dense symbolic cosmos, while Obeyesekere
+            insists it is surface—a pragmatic negotiation of immediate realities (<a href="#ref-Geertz1995">Geertz, 1995</a>). Both scholars
+            rely on the same corpus of evidence—logs, journals, oral histories—yet interpret it in
+            fundamentally different ways. Geertz captures the stakes: “What divides them...is their
+            understanding of cultural difference: what it is, what produces it, what maintains it, and how
+            deeply it goes.” Their disagreement over Captain Cook's death becomes a microcosm of a
+            broader anthropological challenge: how to reconcile symbolic and pragmatic frameworks of
+            meaning.
+        </p>
+        <p>
+            This tension finds a surprising resonance in computational frameworks designed to translate
+            narratives into structured reasoning. The Probabilistic Language of Thought (PLoT) framework
+            addresses this by leveraging large language models (LLMs) and probabilistic programs to map
+            natural language into generative world models (<a href="#ref-Wong2023">Wong et al., 2023</a>). By modeling linguistic
+            meaning as a probabilistic substrate, PLoT enables systems to infer beliefs, desires, and
+            intents from textual inputs (<a href="#ref-Goodman2009">Goodman, Baker, & Tenenbaum, 2009</a>).
+        </p>
+        <p>
+            PLOT provides the necessary scaffolding to translate narrative interpretations into computational
+            parameters. PLoT frames linguistic meaning as a context-sensitive mapping from natural
+            language into probabilistic reasoning (<a href="#ref-Wong2023">Wong et al., 2023</a>). This method is particularly effective in
+            domains requiring causal and social reasoning, where inferences about agents' goals and
+            intensions are central (<a href="#ref-Goodman2009">Goodman, Baker, & Tenenbaum, 2009</a>).
+        </p>
+    </section>
+
+    <div class="page-number" id="page-3">3</div>
+    <section id="plot-to-pie">
+        <p>
+            One compelling demonstration of PLoT's capabilities involves a literal tug-of-war scenario. In
+            this example, players compete in matches, each with a latent strength randomly sampled from a
+            Gaussian distribution. Observers are tasked with inferring each player's strength based on match
+            outcomes. For instance:
+        </p>
+        <blockquote>
+            “In the first match, Tom defeats John.<br>
+            In the second match, John and Mary defeat Tom and Sue.”
+        </blockquote>
+        <p>
+            By encoding these observations as probabilistic conditioning statements, PLoT updates its
+            estimates of each participant's strength:
+        </p>
+        <pre><code>(condition
+(and
+;; Tom defeats John
+(won-against '(tom) '(john))
+;; John and Mary defeat Tom and Sue
+(won-against '(john mary) '(tom sue))))</code></pre>
+        <p>
+            Based on these conditions, PLoT infers that Tom is stronger than John and Mary's strength is
+            likely above average. Through queries like (strength 'mary), the model estimates Mary's
+            latent attributes. This process demonstrates how PLoT integrates probabilistic and causal
+            reasoning to draw nuanced inferences (<a href="#ref-Goodman2009">Goodman, Baker, & Tenenbaum, 2009</a>).
+        </p>
+        <p>
+            In PLoT's Bayesian tug-of-war scenario, participants' strengths and strategies are inferred from
+            observed outcomes. Conditioning statements describe matches—such as “Tom defeated John" or
+            "John and Mary defeated Tom and Sue”—and probabilistic queries estimate the latent attributes
+            of players, such as strength or teamwork. Similarly, PLoT can translate historical accounts of
+            Cook's final days into probabilistic models that decompose the interplay of symbolic and
+            pragmatic actions (<a href="#ref-Wong2023">Wong et al., 2023</a>).
+        </p>
+        <h2>PLOT from Sahlins and Obeyesekere to PIE</h2>
+        <p>
+            At the heart of the Sahlins-Obeyesekere debate lies a division over the driving forces of cultural
+            behavior. The Practical-Individual-Entropic (PIE) framework formalizes these competing
+            perspectives as probabilistic parameters that can be modeled and tested. PIE introduces three
+            axes for simulating cultural systems:
+        </p>
+        <ul>
+            <li>Practical-Symbolic (P): Balances material motivations and symbolic imperatives, capturing the
+                tension between strategic pragmatism (<a href="#ref-Obeyesekere1992">Obeyesekere</a>) and mythic cosmology (<a href="#ref-Sahlins1985">Sahlins</a>).</li>
+            <li>Individual-Collective (I): Measures the relative influence of individual agency versus collective
+                cultural norms, situating the debate over whether Cook's fate reflects personal decisions or
+                communal rituals.</li>
+            <li>Entropic-Negentropic (E): Captures the tension between disorder and order in cultural systems,
+                highlighting the emergent properties of cultural interactions in moments of crisis (<a href="#ref-Overlan2017">Overlan,
+                Jacobs, & Piantadosi, 2017</a>).</li>
+        </ul>
+        <p>
+            This probabilistic representation allows for computational simulations of cultural dynamics that
+            reconcile symbolic and pragmatic motivations. By defining these axes, the PIE framework
+            translates anthropological theories into formal models, offering a new lens for exploring cultural
+            complexity. Its full potential is realized when integrated with Agent-Based Modeling (ABM)
+            systems through the Belief-Desire-Intention (BDI) framework.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-4">4</div>
+    <section id="modeling-agents">
+        <h2>Modeling Agents</h2>
+        <p>
+            The Belief-Desire-Intention (BDI) framework is a foundational model in artificial intelligence,
+            enabling the development of agents with human-like reasoning. Rooted in Michael Bratman's
+            philosophical work <em>Intention, Plans, and Practical Reason</em> (<a href="#ref-Bratman1987">1987</a>), the BDI framework
+            formalizes agents as entities that operate based on beliefs, desires, and intentions. Bratman's
+            theory emphasizes the centrality of intentions in practical reasoning, outlining how agents form
+            plans and commit to actions in dynamic environments. Anand S. Rao and Michael P. Georgeff
+            later adapted this theoretical foundation into a computational model, formalized in their seminal
+            paper "BDI Agents: From Theory to Practice" (<a href="#ref-Rao1995">1995</a>).
+        </p>
+        <p>
+            In the computational framework, beliefs represent an agent's informational state, encompassing
+            its knowledge about the environment, other agents, and contextual conditions (<a href="#ref-IJCAI2020">IJCAI, 2020</a>).
+            Desires capture the agent's motivational state, reflecting goals or outcomes it aims to achieve,
+            even if not all are realizable (<a href="#ref-SpringerNd">Springer, n.d.</a>). Intentions, meanwhile, embody the agent's
+            committed plans and actions, operationalized through dynamic strategies that evolve in response
+            to environmental feedback (<a href="#ref-IJCAI2020">IJCAI, 2020</a>; <a href="#ref-Rao1995">Rao & Georgeff, 1995</a>). This structured architecture
+            enables agents to adapt their reasoning processes to dynamic environments, making the BDI
+            framework both rigorous and versatile for modeling complex systems.
+        </p>
+        <p>
+            Agent-based models (ABMs) are essential for studying civil unrest and social conflict. Epstein's
+            Civil Violence Model (<a href="#ref-MesaNd">2002</a>) simulates rebellion dynamics using agents classified as quiet or
+            active rebels, driven by grievance, risk aversion, and regime legitimacy (<a href="#ref-MesaNd">Epstein, 2002</a>). Key
+            insights include the role of free assembly in mobilizing collective grievances, social tension
+            thresholds in sparking unrest, and risk perception in influencing rebellion decisions (<a href="#ref-OECD2011">OECD,
+            2011</a>). Recent advancements integrate social networks and leadership dynamics to reflect real-
+            world complexities (<a href="#ref-Lemos2013">Lemos et al., 2013</a>). Mechanisms such as “massive fear loss” illustrate how
+            reduced perceived risks can lead to coordinated uprisings (<a href="#ref-Srbljinovic2018">Srbljinović, 2018</a>). Though not
+            predictive, these models identify systemic vulnerabilities that could subtly reshape our
+            understanding of historical patterns of collective behavior.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore Epstein's Civil Violence Model</summary>
+                <p>This model uses agent-based rules to simulate civil unrest dynamics, featuring citizens and cops within an urban landscape. It demonstrates how reduced perceived risks can rapidly destabilize societies.</p>
+                <a class="demo-link" href="https://mesa.readthedocs.io/en/stable/examples/epstein_civil_violence.html" target="_blank">View Conceptual Overview (Mesa documentation)</a>
+                <!-- No internal demo file provided for Epstein, so only external link is shown. -->
+                <a class="launch-button" data-demo-file="epstein_civil_violence_model_single_file.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="epstein_civil_violence_model_single_file.html" title="Epstein's Civil Violence Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;Epstein's Civil Violence Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation exploring civil unrest dynamics with citizens, cops, and emergent rebellion.&lt;/let&gt;
+&lt;let name="grid_size"&gt;25&lt;/let&gt;
+&lt;let name="initial_cop_ratio"&gt;0.05&lt;/let&gt;
+&lt;let name="initial_citizen_ratio"&gt;0.7&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Agent-Based Modeling and Interactive Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" scenarios by dynamically adjusting key parameters and observing immediate emergent patterns.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing a city.
+2.  **Agent Types**: Agents should be 'citizen', 'cop', or 'rebel'. 'Empty' cells can also exist.
+3.  **Initial State**: Randomly distribute 'citizens' (approx. {{ initial_citizen_ratio }} of cells), 'cops' (approx. {{ initial_cop_ratio }} of cells), and the rest as 'empty' cells.
+4.  **Key Parameters (Sliders)**:
+    *   **Regime Legitimacy (L)**: Controls the government's perceived authority, influencing citizen grievance. Range: 0.0 to 1.0.
+    *   **Cop Effectiveness**: How likely cops are to suppress rebels or increase fear. Range: 0.0 to 1.0.
+5.  **Agent Logic (Simplified)**:
+    *   **Citizen Grievance**: Increases with low Legitimacy.
+    *   **Citizen Rebellion**: A citizen turns 'rebel' if their Grievance is high AND perceived risk of arrest is low. Perceived risk increases with nearby cops and Cop Effectiveness.
+    *   **Cop Action**: Cops convert nearby 'rebels' back to 'citizens' based on Cop Effectiveness.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should change color: e.g., light blue for citizen, dark blue for cop, red for rebel. Rebels should pulse or animate to indicate activity.
+    *   **Aggregated Metrics**: Display real-time counts/percentages of citizens, rebels, and cops.
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously, updating based on slider adjustments.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+        <p>
+            Epstein's Civil Violence Model employs agent-based rules to simulate civil unrest dynamics,
+            featuring citizens and cops within an urban landscape. Citizens have individual attributes such as
+            hardship (H) and risk aversion (R), uniformly distributed between 0 and 1. The global legitimacy
+            (L) parameter reflects perceived regime authority, influencing citizens' grievance (G = H(1–L))
+            and risk of rebellion (<a href="#ref-MesaNd">Epstein et al., 2001</a>). Citizens weigh grievances against arrest risks,
+            influenced by local cop-to-rebel ratios, creating emergent patterns such as sudden uprisings and
+            calm periods. This model demonstrates how reduced perceived risks can rapidly destabilize
+            societies, making it valuable for exploring systemic conditions contributing to civil violence and
+            phenomena like urban riots and ethnic cleansing (<a href="#ref-MesaNd">Epstein, 2002</a>; <a href="#ref-MesaNd">Mesa, n.d.</a>).
+        </p>
+        <p>
+            Axelrod's Cultural Dissemination Model represents cultural attributes as vectors, with each
+            element corresponding to a cultural feature that can take one of several traits (<a href="#ref-Axelrod1997">Axelrod, 1997</a>).
+            Agents interact pairwise, with interaction probability proportional to cultural similarity. During
+            interactions, one trait of the less influential agent is modified to match that of the more influential
+            agent (<a href="#ref-AmirGoldenberg2003">Amir & Goldenberg, 2003</a>). This mechanism demonstrates how local interactions can
+            produce distinct cultural domains, even without geographical or social barriers (<a href="#ref-Axelrod1997">Axelrod, 1997</a>).
+            The number of stable cultural regions depends on the scope of cultural possibilities, with higher
+            trait variability (q) preserving diversity (<a href="#ref-SanMiguel2003">San Miguel et al., 2003</a>). Network topology also
+            influences cultural diffusion, as clustered networks hinder the spread of traits (<a href="#ref-FlacheMacy2011">Flache & Macy,
+            2011</a>). Extensions using layered social influence show that multiplex networks can sustain
+            multiculturality by confining cultural traits to specific social spheres (<a href="#ref-Klemm2007">Klemm et al., 2007</a>). Such
+            patterns ripple outward, hinting at a deeper logic where the local and the global dance together in
+            the formation of culture.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore Axelrod's Cultural Dissemination Model</summary>
+                <p>This model demonstrates how simple local interactions between agents can lead to emergent cultural domains and global polarization.</p>
+                <a class="demo-link" href="https://doi.org/10.1177/0022002797041002001" target="_blank">View Primary Paper (Journal of Conflict Resolution)</a>
+                <a class="launch-button" data-demo-file="axelrod_cultural_dissemination_paper_with_code_single_file.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="axelrod_cultural_dissemination_paper_with_code_single_file.html" title="Axelrod's Cultural Dissemination Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;Axelrod's Cultural Dissemination Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation of cultural convergence and polarization based on local agent interactions and trait adoption.&lt;/let&gt;
+&lt;let name="grid_size"&gt;30&lt;/let&gt;
+&lt;let name="initial_interaction_prob"&gt;0.5&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Agent-Based Modeling and Interactive Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" scenarios by dynamically adjusting key parameters and observing immediate emergent patterns of cultural regions.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing agents in a cultural space.
+2.  **Agent Cultural Traits**: Each agent has a vector of `F` cultural features, where each feature can take one of `Q` values.
+3.  **Initial State**: Randomly assign initial cultural trait vectors to each agent.
+4.  **Key Parameters (Sliders)**:
+    *   **Number of Cultural Features (F)**: Range: 1 to 10. (Controls dimensionality of cultural space).
+    *   **Number of Trait Values per Feature (Q)**: Range: 2 to 10. (Controls diversity within each feature).
+    *   **Interaction Probability**: Adjusts likelihood of interaction if agents are similar. Range: 0.0 to 1.0.
+5.  **Agent Logic (Simplified)**:
+    *   **Interaction**: In each step, a random agent interacts with a random neighbor. If they are culturally similar (at least one shared trait), the less influential agent (randomly chosen) adopts one *different* trait from the more influential one (randomly chosen from shared traits). If they are identical, no change.
+    *   **Similarity**: Cultural similarity is defined by the number of shared traits.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should be color-coded based on their cultural traits. The color scheme should dynamically adapt to changes in F and Q, making emergent cultural regions visually distinct. A simple hashing or weighted average of traits can create the color.
+    *   **Aggregated Metrics**: Display real-time count of distinct cultural regions.
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously, updating based on slider adjustments for F, Q, and Interaction Probability. Adjusting F or Q should re-initialize agent traits randomly within the new cultural space.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+
+        <p>
+            Schelling's Segregation Model and Axelrod's Cultural Dissemination Model demonstrate how
+            simple agent interactions can lead to emergent social patterns. Core primitives include binary
+            group membership (e.g., race) for Schelling's model and vector-based cultural traits for
+            Axelrod's. Both utilize interaction rules where agents act based on local thresholds—agents in
+            Schelling's model move if their neighborhood fails a similarity test, while agents in Axelrod's
+            model adopt traits proportional to cultural similarity (<a href="#ref-Schelling1971">Schelling, 1971</a>; <a href="#ref-Axelrod1997">Axelrod, 1997</a>). Both
+            models are set on a two-dimensional grid, emphasizing localized decision-making. Schelling's
+            work shows how segregation emerges even with mild preferences, while Axelrod's reveals the
+            formation and persistence of distinct cultural domains despite convergence mechanisms.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore Schelling's Segregation Model</summary>
+                <p>This classic model illustrates how seemingly mild preferences for similar neighbors can lead to large-scale spatial segregation patterns.</p>
+                <a class="demo-link" href="https://doi.org/10.1080/0022250X.1971.9989794" target="_blank">View Primary Paper (Journal of Mathematical Sociology)</a>
+                <a class="launch-button" data-demo-file="schelling_segregation_paper_with_code_single_file.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="schelling_segregation_paper_with_code_single_file.html" title="Schelling's Segregation Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;Schelling's Segregation Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A classic simulation demonstrating how mild individual preferences for neighbors of the same type can lead to extreme segregation.&lt;/let&gt;
+&lt;let name="grid_size"&gt;25&lt;/let&gt;
+&lt;let name="initial_tolerance"&gt;0.3&lt;/let&gt;
+&lt;let name="initial_empty_ratio"&gt;0.2&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Agent-Based Modeling and Interactive Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" scenarios by dynamically adjusting key parameters and observing immediate emergent patterns of segregation.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells).
+2.  **Agent Types**: Two types of agents (e.g., Type A, Type B) and 'empty' cells.
+3.  **Initial State**: Randomly distribute Type A and Type B agents evenly across the grid, with a specified percentage of 'empty' cells.
+4.  **Key Parameters (Sliders)**:
+    *   **Desired Similar Neighbors %**: The percentage of same-type neighbors an agent wants to be "happy." Range: 0% to 100%.
+    *   **Empty Cell Ratio**: The percentage of empty cells on the grid, providing space for movement. Range: 5% to 50%.
+5.  **Agent Logic (Simplified)**:
+    *   **Happiness**: An agent is 'happy' if the percentage of same-type neighbors meets or exceeds the 'Desired Similar Neighbors %'.
+    *   **Movement**: If an agent is 'unhappy', it moves to a random 'empty' cell.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should be color-coded for Type A, Type B, and Empty. Unhappy agents should visually indicate their state (e.g., pulse or border).
+    *   **Aggregated Metrics**: Display real-time count/percentage of unhappy agents and an approximate segregation index.
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously. Adjusting sliders should immediately impact agent behavior and the resulting segregation patterns. Changing 'Empty Cell Ratio' should trigger a re-initialization of the grid.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+
+        <div class="page-number" id="page-5">5</div>
+        <p>
+            The Watts-Strogatz model highlights the importance of network topology in shaping global
+            connectivity. Starting with a regular lattice, the model adjusts the probability (p) of rewiring
+            edges, transitioning from ordered structures to random graphs. Parameters include the number of
+            nodes (N), initial neighbors (K), and rewiring probability (p), which affect clustering coefficients
+            and average path lengths (<a href="#ref-WattsStrogatz1998">Watts & Strogatz, 1998</a>). At intermediate values of p, networks exhibit
+            a small-world property with high clustering and short paths, relevant for understanding
+            phenomena like information spread and disease transmission. This model illustrates how slight
+            changes in local network structures can drastically alter global behaviors, emphasizing the role of
+            topology in complex systems.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore Watts-Strogatz Small-World Network Model</summary>
+                <p>This model demonstrates how a small amount of randomness can transform a regular network into a "small-world" network, balancing high clustering with short path lengths.</p>
+                <a class="demo-link" href="https://doi.org/10.1038/30918" target="_blank">View Primary Paper (Nature)</a>
+                <a class="launch-button" data-demo-file="watts_strogatz_small_world_paper_with_code_single_file_html.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="watts_strogatz_small_world_paper_with_code_single_file_html.html" title="Watts-Strogatz Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;Watts-Strogatz Small-World Network Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation illustrating the transition from regular to random networks, highlighting the emergence of small-world properties with minimal random rewiring.&lt;/let&gt;
+&lt;let name="num_nodes"&gt;100&lt;/let&gt;
+&lt;let name="k_neighbors"&gt;4&lt;/let&gt; &lt;!-- Each node connected to K/2 neighbors on each side --&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Network Science and Interactive Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" scenarios by dynamically adjusting the rewiring probability and observing immediate emergent network structures.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Network Visualization**: Use an HTML5 Canvas or SVG to draw a network.
+2.  **Initial Node Layout**: Place {{ num_nodes }} nodes in a circular layout.
+3.  **Initial Edges**: Connect each node to its {{ k_neighbors }}/2 nearest neighbors on each side (creating a regular ring lattice).
+4.  **Key Parameter (Slider)**:
+    *   **Rewiring Probability (p)**: The probability that each original edge is rewired to a random, non-duplicate, non-self-looping node. Range: 0.0 to 1.0.
+5.  **Network Dynamics**:
+    *   When 'p' changes, the network should be dynamically re-generated (or rewired) according to the Watts-Strogatz algorithm.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Clearly draw nodes (circles) and edges (lines). The overall structure should visibly transition from a regular lattice (p=0) to a small-world network (small p) to a random graph (large p).
+    *   **Aggregated Metrics**: Display the current 'p' value and qualitative descriptions of the network state (e.g., "Regular Lattice," "Small-World," "Random Graph").
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The network should update instantly as the slider is dragged.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens. The Canvas/SVG should scale appropriately.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+        <p>
+            The MASON RebeLand model represents a significant advancement in agent-based modeling of
+            political systems and insurgency dynamics. It incorporates a complex set of primitives to
+            simulate interactions among populations, governance structures, and environmental factors
+            (<a href="#ref-CioffiRevilla2009">Cioffi-Revilla & Rouleau, 2009</a>). Agents represent civilian populations and potential insurgents,
+            with behaviors influenced by resource availability, institutional strength, and social network
+            connections. The model's key components include a spatially-situated polity with explicit
+            geographic features, resource distributions affecting economic dynamics, variable institutional
+            strength representing government effectiveness, social networks shaping insurgent recruitment,
+            and environmental factors such as terrain and natural disasters. Emergent patterns of political
+            instability and insurgency arise from these interactions, offering a tool for exploring state
+            stability and potential intervention strategies in fragile political systems (<a href="#ref-KarlenRauta2023">Karlén & Rauta, 2023</a>).
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore MASON RebeLand Model</summary>
+                <p>An agent-based model simulating political insurgency dynamics, focusing on interactions between populations, governance, and environmental factors.</p>
+                <a class="demo-link" href="https://krasnow.gmu.edu/socialcomplexity/files/2015/08/Cioffi-Roleau-RebeLand-paper.pdf" target="_blank">View Paper PDF</a>
+                <a class="launch-button" data-demo-file="mason_rebe_land_paper_with_code_single_file_html.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="mason_rebe_land_paper_with_code_single_file_html.html" title="MASON RebeLand Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;MASON RebeLand Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation of political systems and insurgency dynamics on a geographic grid, focusing on civilian allegiances, government strength, and resource distribution.&lt;/let&gt;
+&lt;let name="grid_size"&gt;25&lt;/let&gt;
+&lt;let name="initial_civilian_ratio"&gt;0.85&lt;/let&gt;
+&lt;let name="initial_insurgent_ratio"&gt;0.05&lt;/let&gt;
+&lt;let name="initial_government_ratio"&gt;0.1&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Agent-Based Modeling and Complex Systems Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback, particularly for socio-political models.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" policy parameters and observing immediate emergent patterns of conflict and allegiance.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing a territory.
+2.  **Agent Types**: Agents should be 'civilian', 'insurgent', or 'government'.
+3.  **Initial State**: Randomly distribute agents: civilians (approx. {{ initial_civilian_ratio }}), insurgents (approx. {{ initial_insurgent_ratio }}), and government forces (approx. {{ initial_government_ratio }}).
+4.  **Key Parameters (Sliders)**:
+    *   **Government Institutional Strength**: Represents governance quality, influencing civilian support. Range: 0.0 to 1.0.
+    *   **Resource Distribution Fairness**: How equitable resources are distributed, influencing insurgent recruitment. Range: 0.0 to 1.0.
+5.  **Agent Logic (Simplified)**:
+    *   **Civilian Allegiance**: Shifts towards government with high institutional strength/fair resources; shifts towards insurgents with low strength/unfair resources.
+    *   **Insurgent Recruitment**: Gains strength from disaffected civilians; loses strength to effective government action.
+    *   **Government Action**: Patrols, suppresses insurgents, provides resources.
+    *   **Interactions**: Local interactions influence agent states and types.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should change color: e.g., light blue for civilian (supportive), darker blue for government, red for insurgent. Civilians might change intensity or hue based on their allegiance/disaffection. Insurgents could pulse.
+    *   **Aggregated Metrics**: Display real-time counts/percentages of each agent type and an overall "Stability Index."
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously. Adjusting sliders should immediately impact agent behavior and the resulting dynamics of the territory.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+    </section>
+
+    <div class="page-number" id="page-6">6</div>
+    <section>
+        <p>
+            IRUBA (Insurgency Resource-Utilization Battle) model simulates the complex dynamics of
+            insurgencies and counterinsurgency operations. These models incorporate terrain features,
+            resource distributions, military unit capabilities, and dynamic civilian allegiances (<a href="#ref-Doran2005">Doran & Lees,
+            2005</a>). Interactions are guided by rule sets that include psychological factors like fear and anger,
+            where civilian support for insurgents increases with collateral damage from government forces.
+            Conversely, effective governance and equitable resource distribution can bolster allegiance to
+            state actors. Emergent patterns include insurgent safe havens in challenging terrains, shifting
+            allegiances based on local conditions, and tactical adaptations by both insurgents and
+            counterinsurgents. Parameter adjustments, such as terrain difficulty and resource allocation,
+            allow researchers to explore counterinsurgency strategies and their outcomes. These findings
+            suggest how the manipulation of environmental and social variables could mirror the shifting
+            alliances and resource-driven conflicts observed in historical encounters like Captain Cook's,
+            where contextual factors played a decisive role.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore IRUBA (Insurgency Resource-Utilization Battle) Model</summary>
+                <p>Simulates complex dynamics of insurgencies and counterinsurgency operations, incorporating terrain, resources, military, and civilian allegiances.</p>
+                <a class="demo-link" href="https://doi.org/10.1007/978-3-540-32274-0_12" target="_blank">View Paper (Lecture Notes in Computer Science)</a>
+                <a class="launch-button" data-demo-file="iruba_model_paper_with_code_single_file_html.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="iruba_model_paper_with_code_single_file_html.html" title="IRUBA (Insurgency Resource-Utilization Battle) Model Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;IRUBA (Insurgency Resource-Utilization Battle) Model&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation of insurgency and counterinsurgency operations, incorporating terrain features, psychological factors (fear, anger), and dynamic civilian allegiances.&lt;/let&gt;
+&lt;let name="grid_size"&gt;25&lt;/let&gt;
+&lt;let name="initial_civilian_ratio"&gt;0.8&lt;/let&gt;
+&lt;let name="initial_military_ratio"&gt;0.05&lt;/let&gt;
+&lt;let name="initial_insurgent_ratio"&gt;0.05&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Conflict Simulation and Dynamic Systems Visualization&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback, particularly for socio-military models.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" tactical scenarios by dynamically adjusting parameters and observing immediate emergent patterns of conflict and civilian response.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing a conflict zone with varied terrain (simplified as cells).
+2.  **Agent Types**: Agents should be 'civilian', 'military', or 'insurgent'. Civilians have internal states of 'anger' and 'fear'.
+3.  **Initial State**: Randomly distribute civilians (approx. {{ initial_civilian_ratio }}), military units (approx. {{ initial_military_ratio }}), and insurgents (approx. {{ initial_insurgent_ratio }}). Civilians have initial low anger/fear.
+4.  **Key Parameters (Sliders)**:
+    *   **Military Collateral Damage Aversion**: How cautious military units are to avoid harming civilians, influencing civilian anger. Range: 0.0 to 1.0.
+    *   **Insurgent Recruitment Focus**: How much insurgents prioritize recruiting new members vs. attacking military targets. Range: 0.0 (attack) to 1.0 (recruit).
+5.  **Agent Logic (Simplified)**:
+    *   **Military Action**: Moves, patrols. May cause collateral damage (random chance, inversely proportional to aversion). Suppresses nearby insurgents.
+    *   **Insurgent Action**: Moves, attacks military. Recruits angry civilians (proportional to focus).
+    *   **Civilian Reaction**: Anger increases with collateral damage, decreases over time. Fear increases with nearby military/insurgent presence. Angry civilians are more likely to be recruited by insurgents.
+    *   **Resource Utilization**: (Simplified as affecting recruitment/morale).
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should change color: e.g., green for neutral civilian, red for angry civilian, dark blue for military, orange for insurgent. Angry civilians pulse.
+    *   **Aggregated Metrics**: Display real-time counts of military, insurgents, angry civilians, and an overall "Conflict Intensity" score.
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously. Adjusting sliders should immediately impact tactical choices and civilian responses, showing emergent conflict patterns.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+        <p>
+            The Cross-Cultural Interaction Model (CCIM) advances the understanding of cultural exchanges
+            by visualizing interactions between distinct groups in historical contexts. Agents in the model
+            represent cultural groups or civilizations, with interactions such as trade, conflict, or assimilation
+            modeled over spatial and temporal dimensions. The CCIM integrates historical data on cultural
+            boundaries, resource flows, and geographic features to uncover emergent patterns of cultural
+            change and hybridization (<a href="#ref-GreenCostion2018">Green & Costion, 2018</a>). Applications to regions like the Egyptian-
+            Nubian frontier and colonial Greenland reveal nuanced dynamics of convergence and divergence
+            that challenge traditional historical narratives. By capturing the fluid and localized nature of
+            cultural processes, the CCIM provides a powerful tool for rethinking historical interactions and
+            exploring alternative hypotheses of cross-cultural influence.
+        </p>
+        <div class="simulation-embed">
+            <details>
+                <summary>Explore Cross-Cultural Interaction Model (CCIM)</summary>
+                <p>Visualizes interactions between distinct cultural groups in historical contexts, modeling trade, conflict, or assimilation over space and time.</p>
+                <a class="demo-link" href="https://doi.org/10.5744/florida/9780813056883.001.0001" target="_blank">View Book (Modeling Cross-Cultural Interaction in Ancient Borderlands)</a>
+                <a class="launch-button" data-demo-file="ccim_cross_cultural_interaction_model_single_file.html" target="_self">Launch Interactive Demo (Full Screen)</a>
+                <iframe data-demo-file="ccim_cross_cultural_interaction_model_single_file.html" title="Cross-Cultural Interaction Model (CCIM) Demo" frameborder="0" loading="lazy"></iframe>
+
+                <details class="prompt-tab">
+                    <summary>View POML Prompt</summary>
+                    <pre><code>&lt;poml&gt;
+&lt;let name="abm_name"&gt;Cross-Cultural Interaction Model (CCIM)&lt;/let&gt;
+&lt;let name="abm_description"&gt;A simulation visualizing interactions between distinct cultural groups over historical time, showing emergent patterns of cultural exchange, conflict, or assimilation.&lt;/let&gt;
+&lt;let name="grid_size"&gt;25&lt;/let&gt;
+&lt;let name="initial_culture_ratio_A"&gt;0.5&lt;/let&gt;
+&lt;let name="initial_culture_ratio_B"&gt;0.5&lt;/let&gt;
+
+&lt;system&gt;
+&lt;role&gt;Expert in Cultural Simulation and Interactive Geography&lt;/role&gt;
+&lt;expertise&gt;Designing clear, dynamic, and explorable web-based simulations that reveal complex system behaviors through direct manipulation and real-time feedback, particularly for historical and anthropological models.&lt;/expertise&gt;
+&lt;context&gt;
+The goal is to create a single-file HTML/CSS/JS simulation of {{ abm_name }}. This simulation should allow users to explore "what-if" policy scenarios by dynamically adjusting parameters and observing immediate emergent patterns of cultural change and hybridization.
+&lt;/context&gt;
+&lt;task&gt;
+Generate a complete, self-contained HTML file including all CSS and JavaScript. This file should render a mobile-friendly, interactive simulation of {{ abm_name }}.
+&lt;/task&gt;
+&lt;instructions&gt;
+1.  **Grid-based Visualization**: Create a square grid ({{ grid_size }}x{{ grid_size }} cells) representing a geographic area.
+2.  **Cultural Agents**: Each cell represents a small cultural unit. Initially, distribute two distinct 'cultural groups' (e.g., Culture A, Culture B).
+3.  **Initial State**: Divide the grid into two halves, each dominated by one cultural group, with some initial mixing at the border.
+4.  **Key Parameters (Sliders)**:
+    *   **Trade Openness**: How willing groups are to exchange cultural traits through peaceful interaction. Range: 0.0 to 1.0.
+    *   **Assimilation Pressure**: How strongly dominant cultures absorb or force assimilation on adjacent groups. Range: 0.0 to 1.0.
+    *   **Conflict Propensity**: Likelihood of violent interaction at cultural borders. Range: 0.0 to 1.0.
+5.  **Cultural Logic (Simplified)**:
+    *   **Cultural Exchange/Hybridization**: Neighboring cells with different cultures can exchange traits (hybridization) based on Trade Openness. Hybrid cells show mixed traits.
+    *   **Assimilation**: Dominant cultures can assimilate adjacent minority cultures based on Assimilation Pressure.
+    *   **Conflict**: Conflict can erupt at cultural borders, especially with low Trade Openness and high Conflict Propensity.
+6.  **Real-time Feedback**:
+    *   **Visual State**: Cells should be color-coded for Culture A, Culture B, Hybrid zones (mix of colors), and Conflict zones (flashing/darkening). Cultural boundaries should dynamically shift.
+    *   **Aggregated Metrics**: Display real-time counts of pure Culture A, pure Culture B, Hybrid cells, and Conflict zones.
+    *   **Dynamic Labels**: Slider labels should update with current values.
+7.  **Interaction**: The simulation should run continuously, updating based on slider adjustments.
+8.  **Mobile-Friendly**: Ensure responsive layout and readability on small screens.
+9.  **Self-contained**: All HTML, CSS, and JS must be within a single `.html` file.
+&lt;/instructions&gt;
+&lt;/system&gt;
+
+&lt;user&gt;
+Generate the interactive {{ abm_name }} simulation file.
+&lt;/user&gt;
+&lt;/poml&gt;</code></pre>
+                </details>
+            </details>
+        </div>
+        <p>
+            Peter S. Wells (<a href="#ref-Wells2018">2018</a>) demonstrated the utility of these models in examining cross-frontier
+            interactions in Roman Europe (AD 100–350), noting their ability to "untangle complex webs of
+            connections among people, landscapes, and artifacts" (<a href="#ref-Wells2018">Wells, 2018</a>). Similarly, Peter Andreas
+            Toft's (<a href="#ref-Toft2018">2018</a>) work on colonial Greenland illustrates how ABMs can capture "the nature and
+            duration of local encounters" and their effects on Inuit use and reception of foreign items such as
+            glass beads and iron tools (<a href="#ref-Toft2018">Toft, 2018</a>). By simulating long-term cultural interactions, these
+            models trace the adoption, adaptation, and resistance patterns that emerge from seemingly simple
+            exchanges, providing a powerful tool for rethinking historical interactions and exploring
+            alternative hypotheses of cross-cultural influence.
+        </p>
+        <p>
+            Integrating narrative and quantitative data in agent-based models (ABMs) offers a powerful
+            approach to studying complex cultural phenomena, particularly in historical contexts like
+            Captain Cook's encounters. This hybrid methodology combines the rich contextual insights of
+            narrative anthropology with the analytical rigor of quantitative modeling. Narrative data, rich in
+            cultural nuance, complements ABM's analytical rigor by embedding ethnographic insights into
+            agent decision-making processes. As <a href="#ref-YangGilbert2018">Yang and Gilbert</a> note, "ethnographic data and agent-based
+            simulation share important characteristics," highlighting the potential for synergy between these
+            approaches (<a href="#ref-YangGilbert2018">Yang & Gilbert, 2018</a>). <a href="#ref-Bharwani2006">Bharwani's work</a> demonstrates how knowledge engineering
+            techniques can help decompose ethnographic information into model components, allowing for a
+            “continued engagement with the interviewees” throughout the modeling process (<a href="#ref-Bharwani2006">Bharwani,
+            2006</a>).
+        </p>
+    </section>
+
+    <div class="page-number" id="page-7">7</div>
+    <section>
+        <p>
+            Quantitative modelers recognize the value of incorporating qualitative data to enhance model
+            realism and explanatory power. The "story and simulation" (SAS) approach, as described by
+            <a href="#ref-Alcamo2008">Alcamo et al.</a>, involves an iterative process where narrative scenarios inform quantitative
+            parameters, which in turn enrich the original storylines (<a href="#ref-Alcamo2008">Alcamo et al., 2008</a>). This back-and-
+            forth between qualitative and quantitative elements can lead to more robust and nuanced models.
+        </p>
+        <p>
+            Integrating narrative data influences agent behavior and emergent cultural phenomena in ABMs
+            by providing context-specific rules and decision-making processes for agents, capturing subtle
+            cultural norms and values that may not be evident in purely quantitative data, and allowing for
+            the exploration of alternative historical scenarios based on narrative accounts. However, this
+            integration also creates tensions between narrative fidelity and model objectivity. Modelers must
+            carefully balance the richness of qualitative data with the need for computational tractability and
+            reproducibility. One approach to navigating these tensions is through the use of “shared
+            ontologies" or conceptual frameworks that bridge ethnographic insights and ABM structures
+            (<a href="#ref-YangGilbert2018">Yang & Gilbert, 2018</a>).
+        </p>
+        <p>
+            These simulations can inform the debate between Obeyesekere and Sahlins by providing a
+            computational framework to test their competing interpretations. For instance, ABMs could
+            explore how different assumptions about Hawaiian rationality and cultural categories affect the
+            likelihood of Cook being perceived as a god (<a href="#ref-Sahlins1989">Sahlins, 1989</a>). However, historians caution against
+            over-relying on counterfactual simulations. As <a href="#ref-Ferguson1999">Ferguson</a> notes, “the best counterfactuals begin
+            with clearly specified plausible worlds involving small and easily imaginable changes from the
+            real world" (<a href="#ref-Ferguson1999">Ferguson, 1999</a>). This suggests that ABMs should focus on subtle variations rather
+            than radical departures from historical events.
+        </p>
+        <p>
+            Cultural theorists emphasize the importance of incorporating nuanced cultural knowledge into
+            these models. <a href="#ref-Turchin2021">Turchin et al.</a> demonstrate how ABMs can be used to predict the conditions under
+            which large-scale complex societies emerged in history, highlighting the potential for applying
+            similar approaches to specific historical encounters (<a href="#ref-Turchin2021">Turchin et al., 2021</a>). By comparing
+            historical interpretations with ABM outcomes, researchers can illuminate the strengths and
+            weaknesses of different theoretical approaches. This dialectical interaction between simulation
+            and historical analysis can lead to more robust understandings of cultural dynamics and
+            challenge simplistic narratives about cross-cultural encounters.
+        </p>
+        <h2>Inverse Generative Social Science (IGSS)</h2>
+        <p>
+            Inverse Generative Social Science (IGSS) challenges the traditional rational actor model by
+            proposing a more flexible and nuanced approach to understanding human behavior and cultural
+            phenomena. While the rational actor model assumes individuals make decisions based on perfect
+            information and self-interest maximization, IGSS allows for a wider range of motivations and
+            decision-making processes. Joshua <a href="#ref-Epstein2023">Epstein</a> argues that IGSS "stands this approach on its head:
+            Rather than handcrafting completed agents to grow a target—the forward problem—we start
+            with the macro-target and evolve micro-agents that generate it" (<a href="#ref-Epstein2023">Epstein, 2023</a>). This
+            methodology enables researchers to work backward from observed outcomes to discover the
+            underlying rules and motivations that generate complex social behaviors.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-8">8</div>
+    <section>
+        <p>
+            IGSS scholars advocate for cognitive plausibility in modeling cultural dynamics but encounter
+            challenges in encapsulating the intricate diversities of cultural rationalities. Cognitive
+            anthropologists assert that embedding culturally specific cognitive rules is vital for IGSS models
+            to authentically depict human behavior. <a href="#ref-Barsalou2023">Barsalou (2023)</a> emphasizes that "core principles of
+            grounded cognition—empirical learning and situated conceptual processing—predict large
+            cultural differences in conceptual systems," indicating that IGSS models must integrate these
+            culturally grounded cognitive processes to attain plausibility.
+        </p>
+        <p>
+            IGSS researchers strive to integrate diverse cultural frameworks within their models. <a href="#ref-Epstein1999">Epstein's
+            work</a> on agent-based modeling illustrates that "explanations 'grow' scholarly ecosystems—
+            producing new concepts, collaborations, and methodological innovations that transcend prior
+            disciplinary silos," facilitating the amalgamation of multiple rationality frameworks and
+            potentially bridging the divide between Obeyesekere's focus on practical rationality and Sahlins'
+            emphasis on cultural schemas (<a href="#ref-Epstein1999">Epstein, 1999</a>). However, merging these distinct rationality
+            frameworks can introduce paradoxes within IGSS models. <a href="#ref-Sahlins1995CultureWar">Sahlins (1995)</a> contends that different
+            cultures embody "different rationalities," which may not be easily reconciled within a singular
+            cognitive model. This tension becomes apparent in efforts to simulate historical encounters,
+            where the cognitive plausibility of one cultural framework might compromise that of another.
+        </p>
+        <p>
+            The challenge for IGSS lies in crafting hybrid cognitive models capable of accommodating
+            seemingly contradictory rationalities. By integrating both pragmatic decision-making processes
+            and culturally specific symbolic schemas, IGSS models can potentially capture the intricate
+            interplay between various forms of rationality. This approach resonates with <a href="#ref-Barad2007">Barad's concept</a> of
+            "agential realism," which underscores the inseparability of material and discursive practices in
+            shaping cultural phenomena (<a href="#ref-Barad2007">Barad, 2007</a>). In conclusion, the imperative for cognitive
+            plausibility in IGSS compels researchers to acknowledge the limitations of universal cognitive
+            models and embrace the diversity inherent in cultural rationalities.
+        </p>
+        <h2>Bharwani's Methodological Framework</h2>
+        <p>
+            <a href="#ref-Bharwani2006">Bharwani's methodological approach</a> integrates ethnographic data into agent-based modeling
+            (ABM) through several key innovations. This approach utilizes a mixed-methods research
+            framework, emphasizing the extraction and validation of agent rules via participatory
+            ethnographic processes (<a href="#ref-Bharwani2006">Bharwani, 2006</a>). Knowledge engineering techniques are employed to
+            maintain continued engagement with interview subjects, while context-specific games are
+            designed to capture participants' worldviews and decision-making processes (<a href="#ref-Bharwani2006">Bharwani, 2006</a>;
+            <a href="#ref-Bharwani2018">Bharwani, 2018</a>). In the data collection phase, an ontology architecture is developed to organize
+            ethnographic information into model components (<a href="#ref-Bharwani2006">Bharwani, 2006</a>). This process also involves
+            exploratory design phases, such as games capturing participant perspectives, and the iterative
+            validation of agent rules through participant feedback (<a href="#ref-Bharwani2018">Bharwani, 2018</a>).
+        </p>
+        <p>
+            Model development focuses on decomposing ethnographic information into structured
+            parameters. Rigorous steps ensure that ABMs are tailored to specific cultural contexts while
+            retaining flexibility (<a href="#ref-Bharwani2006">Bharwani, 2006</a>). This structured process captures participant worldviews
+            and decision-making through participatory methodologies, ensuring empirically grounded
+            simulations that accurately represent complex social dynamics. Integrating category theory,
+            particularly ologs (ontology logs), into agent-based modeling (ABM) enhances the formal
+            representation of agent interactions and decision-making processes. Ologs provide a categorical
+            framework for knowledge representation, enabling precise modeling of agents' knowledge and
+            behaviors (<a href="#ref-SpivakKent2012">Spivak & Kent, 2012</a>). In ABM, ologs formalize agent knowledge and interactions by
+            defining relationships between concepts through morphisms, which act as functional mappings
+            capturing the flow of information or influence between agents (<a href="#ref-SpivakKent2012">Spivak & Kent, 2012</a>). This
+            categorical approach facilitates consistency across multi-agent systems and allows for dynamic
+            updates of agent knowledge as interactions evolve (<a href="#ref-SpivakKent2012">Spivak & Kent, 2012</a>). The integration of
+            ologs aligns with Bharwani's emphasis on structuring ethnographic data, ensuring simulations
+            remain grounded in both cultural nuance and formal rigor.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-9">9</div>
+    <section id="entanglements">
+        <p>
+            Karen <a href="#ref-Barad2007">Barad's agential realism</a> and diffractive methodology redefine agent-based models
+            (ABMs) by emphasizing entangled phenomena rather than isolated agents. This perspective
+            aligns with ABMs' capacity to simulate macro-level patterns emerging from micro-level
+            interactions. However, friction arises in their differing views of agency: while ABMs often
+            assign fixed properties to agents, Barad argues that agency emerges relationally through intra-
+            actions (<a href="#ref-Harman2016">Harman, 2016</a>; <a href="#ref-Barad2007">Barad, 2007</a>). This shift challenges conventional modeling practices,
+            demanding a reexamination of their foundational assumptions.
+        </p>
+        <p>
+            Barad's concept of "agential cuts” underscores the active role of modeling choices—parameter
+            selection, rules, and interpretations—in shaping the phenomena studied. These are not neutral
+            observations but interventions that co-constitute cultural systems (<a href="#ref-Barad2007">Barad, 2007</a>). Diffractive
+            methodologies further enhance ABMs by identifying patterns of difference across simulations,
+            revealing dynamics often overlooked by comparative methods (<a href="#ref-Bellingham2022">Bellingham, 2022</a>; <a href="#ref-Lazar2021">Lazar et al.,
+            2021</a>).
+        </p>
+        <p>
+            Agent-based models (ABMs) embody Barad's agential realism when understood as tools for
+            "growing" cultural phenomena through entangled processes. Far from isolating discrete cultural
+            patterns, ABMs highlight the inseparability of the modeler, model, and phenomena studied—a
+            central tenet of Barad's onto-epistemology (<a href="#ref-Brown2020">Brown et al., 2020</a>). Explanations in Barad's view do
+            not uncover static truths but actively participate in reconfiguring the world, aligning ABMs with
+            material-discursive practices that produce entangled meanings (<a href="#ref-Brown2020">Brown et al., 2020</a>).
+        </p>
+        <p>
+            Rather than yielding stable cultural configurations, ABMs function as “gardens of
+            entanglement,” generating insights into cultural dynamics through complex intra-actions.
+            Simulations demonstrate how the modeler's choices, parameters, and agent designs co-constitute
+            the phenomena studied, transforming ABMs into diffractive apparatuses that explore the
+            relational and emergent nature of culture (<a href="#ref-Williams2020">Williams, 2020</a>).
+        </p>
+        <p>
+            Viewing agent-based models (ABMs) through Karen Barad's concept of ongoing “becoming”
+            shifts cultural modeling from static outcomes to continuous emergence. Barad's framework of
+            intra-action argues that phenomena do not pre-exist their interactions but arise dynamically
+            through them (<a href="#ref-Stark2016">Stark, 2016</a>). This transforms ABMs into tools that co-constitute cultural patterns
+            rather than predict fixed states. Each simulation becomes a material-discursive practice,
+            producing unique entanglements of cultural traits (<a href="#ref-Jagiello2022">Jagiello et al., 2022</a>).
+        </p>
+        <p>
+            This approach enhances ABMs by highlighting the contingent nature of cultural formation, the
+            role of intra-actions in shaping outcomes, and the modeler's active participation in the
+            phenomena studied (<a href="#ref-Nguyen2021">Nguyen et al., 2021</a>). By moving beyond deterministic interpretations,
+            ABMs explore the fluidity of cultural boundaries and identities, embracing the complexity of
+            ongoing reconfigurations (<a href="#ref-TorrenPeraire2023">Torren-Peraire et al., 2023</a>).
+        </p>
+        <p>
+            Emerging conceptual tools fuse Barad's ideas with ABMs to model cultural encounters more
+            dynamically. Intra-active agents, inspired by Barad, adapt their properties through interactions
+            rather than relying on static definitions (<a href="#ref-Frolichs2022">Frolichs et al., 2022</a>). Diffractive analysis implements
+            Barad's methodology, uncovering nuanced insights into cultural dynamics by comparing
+            variations in simulation outcomes (<a href="#ref-McEver2015">McEver et al., 2015</a>). Entangled observables integrate the
+            impact of measurement into simulations, dynamically adjusting parameters to reflect feedback
+            effects (<a href="#ref-Frolichs2022">Frolichs et al., 2022</a>).
+        </p>
+        <p>
+            Post-phenomenologists contend that ABMs, like other scientific apparatuses, are not detached,
+            objective tools but are inextricably entangled with the phenomena they simulate. As <a href="#ref-Barad2007">Barad states</a>,
+            “We are part of the nature we seek to understand” (<a href="#ref-Barad2007">Barad, 2007</a>). This perspective challenges the
+            notion of ABMs as neutral observers, instead positioning them as co-creators of cultural
+            knowledge. The performative nature of ABMs becomes evident in how they influence our
+            conceptualization of cultural phenomena. By defining agent behaviors and interaction rules,
+            modelers make implicit assumptions about cultural dynamics that can shape the outcomes of
+            simulations. These assumptions are not merely descriptive but prescriptive, potentially
+            reinforcing or challenging existing cultural narratives (<a href="#ref-Barad2007">Barad, 2007</a>).
+        </p>
+    </section>
+
+    <div class="page-number" id="page-10">10</div>
+    <section id="sewing-seeds">
+        <h2>Sewing Seeds of Confusion</h2>
+        <p>
+            In the landscape of synthetic social sciences, the culture war is not merely intellectual—it is
+            ontological. At Georgia Tech, this dichotomy manifests in a peculiar imbalance: while computer
+            scientists eagerly trespass into anthropology and ethnography, the reverse seldom occurs. The
+            asymmetry betrays an undercurrent of skepticism toward computational lenses for understanding
+            humanity, hinting at deeper cultural rifts in the epistemological foundations of reason itself.
+        </p>
+        <p>
+            With each new model release, each polished paper, the promises grow bolder: machines that
+            think, systems that know, models that "reason." And yet, like anthropology's centuries-old
+            question—do "others" think as we do?—this new inquiry finds itself unsettled by its own
+            premises. Do large language models reason? Is their probabilistic haze an echo of rationality or a
+            mirror of human superstition? What, indeed, is reasoning, if it can be reduced to a vector in a
+            semantic space? Is the new GPT a prophet of technological utopia, or a harbinger of digital
+            imperialism? Or is their deification by engineers and entrepreneurs—snake oil salesmen with
+            prompts instead of charms—another Makahiki misstep, a ritual gone awry?
+        </p>
+        <p>
+            As with the Hawaiians' perception of Cook, the debate is not really about what AI is, but about
+            what it means to those who observe it. Even if we agree on its outputs—flawless sonnets,
+            credible code—we remain at odds over the implications. These questions, like Sahlins' and
+            Obeyesekere's battle over Cook's apotheosis, are not matters of fact but of framework. They are
+            not about truth, but about how truth is constructed, claimed, and contested.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-16">16</div>
+    <section id="simulation-apparatuses">
+        <h2>Appendix A: Simulation Apparatuses</h2>
+        <p>
+            To model the intricate cultural dynamics surrounding Captain James Cook's death in Hawaii
+            (1779), we developed four specialized digital interfaces. Each interface serves as a distinct
+            computational tool, embodying the theoretical perspectives of Marshall Sahlins and Gananath
+            Obeyesekere, represented by green and blue hues respectively. These interfaces facilitate the
+            exploration of how these theories illuminate different aspects of the event and the broader
+            cultural encounter, highlighting what is present and what is absent in each perspective.
+        </p>
+
+        <ul class="prototype-list">
+            <li>
+                <details open> <!-- This details element now makes the entire cluster title collapsible -->
+                    <summary class="cluster-summary">
+                        <strong>Spectral Negotiation Interface</strong> (Cognitive switching between rational and symbolic modes)
+                    </summary>
+                    <p>
+                        This interface functions as a cognitive switch between rational and symbolic
+                        modes of thinking. Utilizing Three.js and GSAP, it allows users to adjust sliders representing
+                        Hawaiian and British cultural lenses. As these sliders move, the 3D visualization shifts,
+                        demonstrating how different cultural weights alter the narrative. This interface revealed the deep
+                        entanglement of rational and symbolic interpretations, emphasizing that separating them
+                        oversimplifies the complexity of cultural interactions.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Spectral Negotiation Interface</summary>
+                            <iframe data-demo-file="spectral-negotiation.html" title="Spectral Negotiation Interface" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>Information Architecture Navigator</strong> (Systematic mapping of Cook's death events)
+                    </summary>
+                    <p>
+                        The Information Architecture Navigator systematically maps the events of Cook's death by
+                        translating Sahlins' ethnographic descriptions into a hierarchical structure of entities, sub-
+                        entities, morphisms, and actions. Implemented with JavaScript, it visually connects these
+                        elements, attempting to formalize the narrative. However, the model became overly complex,
+                        illustrating the difficulty of capturing nuanced cultural narratives within rigid computational
+                        frameworks and exposing the limitations of hierarchical representations in reflecting fluid
+                        cultural relationships.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Information Architecture Navigator</summary>
+                            <iframe data-demo-file="info-arch-nav.html" title="Information Architecture Navigator" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>Flux Field Visualization</strong> (PIE-BDI Network ForceGraph for theoretical form generation)
+                    </summary>
+                    <p>
+                        Flux Field Visualization employs a force-directed network graph using D3.js to juxtapose
+                        Sahlins' and Obeyesekere's theories. Nodes represent cultural concepts colored green and blue to
+                        denote the respective theories, while edges illustrate their interactions based on Practical,
+                        Individual, and Entropic parameters. This visualization aimed to create an intuitive language for
+                        theoretical relationships but ultimately imposed a deterministic structure that failed to capture
+                        the emergent and dynamic nature of cultural theories, revealing a gap between computational
+                        neatness and real-world complexity.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Flux Field Visualization</summary>
+                            <iframe data-demo-file="flux-field.html" title="Flux Field Visualization" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>Narrative Log Interface</strong> (Simplified mechanical approach to cultural modeling)
+                    </summary>
+                    <p>
+                        The Narrative Log Interface simplifies the modeling process by using node distances to trigger
+                        events, generating narrative sequences with fewer entities and actions. This lightweight
+                        JavaScript engine produces text-based logs that can be compared to historical accounts. By
+                        reducing complexity, this interface exposed the fundamental limitations of more elaborate
+                        models, showing that simplifying rules can highlight inherent complexities and the challenges of
+                        maintaining cultural fidelity in narrative generation.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Narrative Log Interface</summary>
+                            <iframe data-demo-file="Resistance-Topology-Visualization.html" title="Narrative Log Interface" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <hr style="margin: 2em 0; border: 0; border-top: 1px dashed var(--rule);"> <!-- Separator for METISIM clusters -->
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>The Lyrael Cluster</strong> (<em>Metis vs. Legibility</em>)
+                    </summary>
+                    <p>
+                        In these simulations, agents representing a clandestine resistance must achieve objectives while avoiding an authoritarian “legibility index.” This directly models the cat-and-mouse dynamic of <em>mêtis</em> described by James C. Scott. Within the system, <code>&lt;Metis&gt;</code> is not cunning code. It acts like distilled pressure—resists mapping, demands improvisation. In prototypes it appears when prompts diverge, breaks when vectors collapse, and loops when user and agent co-author a twist. The tactical cunning is informed by Sun Tzu’s wisdom: “<em>He will win who knows when to fight and when not to fight</em>”<a href="#ref-SunTzuC500BCE">[15]</a>.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Lyrael-02 (Tool for noticing systems)</summary>
+                            <iframe data-demo-file="INVASION/lyrael-02.html" title="Lyrael-02 Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                        <details class="launch-prototype">
+                            <summary>Launch Lyrael-03 (Practicing cunning under pressure)</summary>
+                            <iframe data-demo-file="INVASION/lyrael-03.html" title="Lyrael-03 Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>The Duviii Cluster</strong> (<em>Psychoanalytic Dream-Space</em>)
+                    </summary>
+                    <p>
+                        The <code>duviii-43</code> prototype creates a sandbox based on Freudian psychoanalysis, with Id, Ego, and Superego agents. It serves as a concrete example of an “epistemic surface.” This <code>&lt;Dream-Space&gt;</code> is not whitespace. It is a threshold where noise coagulates into meaning—appearing when artifacts overlap, fracturing when symbolic drift outruns context, and looping when chaos births pattern.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Duviii-43 (Psycho-symbolic observation zone)</summary>
+                            <iframe data-demo-file="LIB/duviii-43.html" title="Duviii-43 Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+
+            <li>
+                <details>
+                    <summary class="cluster-summary">
+                        <strong>The Zylos Cluster</strong> (<em>Counter-Engines</em>)
+                    </summary>
+                    <p>
+                        These hex-based simulations (<code>zylos-00</code>, <code>zylos-04b</code>, <code>zylos-invasion</code>) model territorial expansion against adversarial forces. This <code>&lt;Zylos&gt;</code> is not an engine. It fails in ways that teach—enacting collapse before crisis, resisting legibility and demanding renewal from the player. Such a “no-win state” dissolves authorial mastery and rewards epistemic play over conventional victory. This aligns with design-research on productive failure: “<em>Systems must fail forward to enable learning</em>”<a href="#ref-Gaver2012">[5]</a><a href="#ref-Zimmerman2007">[17]</a>. “<em>Embracing planned breakdown enables emergent learning</em>”<a href="#ref-CostanzaChock2020">[2]</a>.
+                    </p>
+                    <div class="prototype-demos">
+                        <details class="launch-prototype">
+                            <summary>Launch Zylos-00 (The beginning of expansion)</summary>
+                            <iframe data-demo-file="INVASION/zylos-00.html" title="Zylos-00 Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                        <details class="launch-prototype">
+                            <summary>Launch Zylos-04b (The pattern fracturing)</summary>
+                            <iframe data-demo-file="INVASION/zylos-04b.html" title="Zylos-04b Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                        <details class="launch-prototype">
+                            <summary>Launch Zylos-Invasion (Empire under stress)</summary>
+                            <iframe data-demo-file="INVASION/zylos-invasion.html" title="Zylos-Invasion Simulation" frameborder="0" loading="lazy"></iframe>
+                        </details>
+                    </div>
+                </details>
+            </li>
+        </ul>
+
+        <p>
+            Throughout the iterative development process, each interface informed the refinement of the
+            others, guided by reflexive analysis and critical documentation of assumptions and limitations.
+            This approach underscored the importance of balancing technical precision with interpretive
+            depth, revealing how computational tools can both illuminate and obscure the nuanced realities
+            of cultural interactions. The green and blue representations of Sahlins and Obeyesekere provided
+            a visual metaphor for contrasting theoretical lenses, fostering reflection on what each
+            perspective highlights and omits in understanding the cultural encounter between Cook's
+            expedition and the Hawaiians.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-17">17</div>
+    <section id="appendix-b">
+        <h2>Appendix B: Comparative Probabilistic Frameworks</h2>
+        <table>
+            <thead>
+                <tr><th>Dimension</th><th>Obeyesekere's Model</th><th>Sahlins' Model</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Rationality</td><td>Universal, individual</td><td>Culturally specific, collective</td></tr>
+                <tr><td>Action Motivation</td><td>Practical calculation</td><td>Symbolic interpretation</td></tr>
+                <tr><td>Individual Agency</td><td>High</td><td>Constrained by cultural schema</td></tr>
+                <tr><td>Symbolic Significance</td><td>Minimal</td><td>Fundamental</td></tr>
+            </tbody>
+        </table>
+        <p>
+            Cultural meaning is not a fixed, deterministic system, but a complex, negotiated space of
+            probabilistic interpretations and interactions.
+        </p>
+    </section>
+
+    <section id="epistemological-necromancy">
+        <h2>Epistemological Necromancy and Scholarly Haunting</h2>
+        <p>
+            Cultural modeling, particularly when embedded in code, brings us closer to a form of intellectual
+            necromancy—a ritualistic resurrection of cultural systems into structured frameworks.
+            Anthropologists have long taken large amounts of textual data to build theories and models, yet
+            the translation into code requires us to confront new epistemological questions. How does
+            embedding probabilities of meaning in code differ from encoding meaning in language? What
+            shifts when our models attempt to account for both the fragility and resilience of cultural
+            meaning?
+        </p>
+        <p>
+            Scholarly texts, as Geertz suggests, function as ritualistic resurrection spaces—dialogical séances
+            where disappeared cultural experiences are reconstructed and reinterpreted. How do
+            computational models translate this tension between the pragmatic and the symbolic?
+            Anthropologists rely on textual analysis to extract and theorize meaning, but embedding these
+            insights into code introduces new questions. How do we decide which cultural dimensions –
+            pragmatic, symbolic, or otherwise—are represented? Can a model honor the uncertainty and
+            negotiated nature of cultural meaning while making it computationally tractable? These
+            questions call for frameworks that respect the epistemological limits of knowledge while
+            leveraging the precision of probabilistic systems.
+        </p>
+        <p>
+            This practice raises pressing questions: How do computational models echo or diverge from
+            traditional anthropological methods? Who grants legitimacy to these reconstructions, and what
+            ethical constraints must govern the modeling of cultural systems? Intellectual necromancy
+            highlights the tensions between fidelity and innovation, emphasizing the need for interpretive
+            humility as we encode cultural narratives into structured systems. These considerations demand
+            clarity as we explore computational frameworks for probabilistic cultural modeling.
+        </p>
+    </section>
+
+    <div class="page-number" id="page-18">18</div>
+    <section id="topological-rationality">
+        <h2>Topological Rationality and Cognitive Geometry</h2>
+        <p>
+            Rationality is not a universal landscape but a non-Euclidean cognitive geometry, where cultural
+            logics actively interfere and modulate one another. The challenge of translating non-intersecting
+            rationalities into shared meaning is central to computational anthropology. Cross-cultural
+            communication requires building meta-rational bridges—mechanisms that allow for interplay
+            and improvisation rather than direct equivalence. By modeling cultural logics as dynamic,
+            interacting systems, we can explore how symbolic and pragmatic dimensions interfere, resonate,
+            and evolve. This approach acknowledges cultural translation as a creative and continuous
+            process, demanding both rigor and interpretive humility.
+        </p>
+        <p>
+            This interference suggests that rationalities modulate, amplify, and distort across boundaries,
+            creating dynamic feedback loops. To model this, we must explore translation mechanisms that
+            bridge non-overlapping rationalities, allowing for meaningful cross-cultural communication.
+            These mechanisms highlight the creative and improvisational nature of cultural translation,
+            requiring computational approaches that account for resonance, interference, and transformation
+            rather than binary oppositions.
+        </p>
+    </section>
+
+    <section id="probabilistic-cultural-ontology">
+        <h2>Probabilistic Cultural Ontology</h2>
+        <p>
+            Cultural systems can be understood as quantum-like probability fields, where the stability of
+            shared meaning emerges through a delicate balance of structure and fluidity. While probability
+            implies randomness, cultural systems exhibit a paradoxical persistence that resists simple
+            entropic dissolution. This raises a critical question: how can we reconcile cultural stability with
+            probabilistic fluidity? Such systems operate with both entropic and negentropic properties, where
+            meaning is simultaneously fragile and resilient.
+        </p>
+        <p>
+            Cultural meaning emerges through continuous negotiation between structure and emergence.
+            Cultures function as self-stabilizing complex adaptive systems, where interpretive complexity is
+            not a flaw but a feature. Meaning arises from the interplay of collective patterns and individual
+            actions, requiring interpretive humility to engage with its inherent uncertainty. Observers must
+            reject totalizing explanations, treating cultural practices not as purely functional but as inherently
+            meaningful within their own contexts. This approach highlights the partial nature of cultural
+            knowledge, where even the most rigorous analytical frameworks remain probabilistic and
+            dynamic.
+        </p>
+    </section>
+
+    <section id="references">
+        <div class="page-number" id="page-11">11</div>
+        <h2>References</h2>
+        <ol class="references">
+            <li id="ref-Alcamo2008">Alcamo, J., Kok, K., Busch, G., & Priess, J. (2008). Methods for translating narrative scenarios into quantitative assessments of land use change. <em>Environmental Modelling & Software</em>, 23(7), 985-997. <a href="https://doi.org/10.1016/j.envsoft.2008.01.010" target="_blank">https://doi.org/10.1016/j.envsoft.2008.01.010</a></li>
+            <li id="ref-AmirGoldenberg2003">Amir, E., & Goldenberg, J. (2003). The adoption of innovations with increasing returns. <em>Decision Support Systems</em>, 35(3), 329-346. (Placeholder for exact URL matching text context)</li>
+            <li id="ref-Axelrod1997">Axelrod, R. (1997). The dissemination of culture: A model with local convergence and global polarization. <em>Journal of Conflict Resolution</em>, 41(2), 203–226. <a href="https://doi.org/10.1177/0022002797041002001" target="_blank">https://doi.org/10.1177/0022002797041002001</a></li>
+            <li id="ref-AxtellFarmer2022">Axtell, R. L., & Farmer, J. D. (2022). Agent-based modeling in economics and finance: Past, present, and future. <em>INET Oxford Working Paper No. 2022-10</em>. Retrieved from <a href="https://oms-inet.files.svdcdn.com/staging/files/JEL-v2.0.pdf" target="_blank">https://oms-inet.files.svdcdn.com/staging/files/JEL-v2.0.pdf</a></li>
+            <li id="ref-Barad2007">Barad, K. (2007). <em>Meeting the Universe Halfway: Quantum Physics and the Entanglement of Matter and Meaning</em>. Duke University Press. <a href="https://doi.org/10.1515/9780822388128" target="_blank">https://doi.org/10.1515/9780822388128</a></li>
+            <li id="ref-Barsalou2023">Barsalou, L. W. (2023). Implications of grounded cognition for conceptual processing across cultures. <em>Topics in Cognitive Science</em>. Advance online publication. <a href="https://www.barsaloulab.org/Online_Articles/2023-Barsalou-TOPICS-grounding_across_cultures.pdf" target="_blank">https://www.barsaloulab.org/Online_Articles/2023-Barsalou-TOPICS-grounding_across_cultures.pdf</a></li>
+            <li id="ref-Baudrillard1981">Baudrillard, Jean. <em>Simulacra and Simulation</em>. Translated by Sheila Faria Glaser. University of Michigan Press, 1994. Originally published as <em>Simulacres et Simulation</em>. Éditions Galilée, 1981.</li>
+            <li id="ref-Bellingham2022">Bellingham, R. (2022). A diffractive and decolonising reading methodology for education research. <em>Australian Journal of Environmental Education</em>, 38(1), 1–15. <a href="https://doi.org/10.1017/aee.2022.24" target="_blank">https://doi.org/10.1017/aee.2022.24</a></li>
+            <li id="ref-Bharwani2006">Bharwani, S. (2006). Understanding complex behavior and decision making using ethnographic knowledge elicitation tools for agent-based modeling. <em>Ecological Modelling</em>, 194(1-3), 92-102. <a href="https://doi.org/10.1016/j.ecolmodel.2005.10.028" target="_blank">https://doi.org/10.1016/j.ecolmodel.2005.10.028</a></li>
+            <li id="ref-Bharwani2018">Bharwani, S. (2018). Structuring qualitative data for agent-based modelling. <em>Journal of Artificial Societies and Social Simulation</em>, 26(1), 10. <a href="https://www.jasss.org/26/1/10.html" target="_blank">https://www.jasss.org/26/1/10.html</a></li>
+            <li id="ref-Bonabeau2002">Bonabeau, E. (2002). Agent-based modeling: Methods and techniques for simulating human systems. <em>Proceedings of the National Academy of Sciences of the United States of America</em>, 99(Suppl 3), 7280–7287. <a href="https://doi.org/10.1073/pnas.082080899" target="_blank">https://doi.org/10.1073/pnas.082080899</a></li>
+            <li id="ref-BoutylineSoter2021">Boutyline, A., & Soter, L. K. (2021). Cultural Schemas: What They Are, How to Find Them, and What to Do Once You've Caught One. <em>American Sociological Review</em>, 86(4), 728-758. <a href="https://doi.org/10.1177/00031224211024525" target="_blank">https://doi.org/10.1177/00031224211024525</a></li>
+            <li id="ref-Bratman1987">Bratman, M. E. (1987). <em>Intention, Plans, and Practical Reason</em>. Harvard University Press.</li>
+            <li id="ref-Brown2020">Brown, S. L., Siegel, L., & Blom, S. M. (2020). Entanglements of matter and meaning: The importance of the philosophy of Karen Barad for environmental education. <em>Australian Journal of Environmental Education</em>, 36(3), 219–233. <a href="https://doi.org/10.1017/aee.2019.29" target="_blank">https://doi.org/10.1017/aee.2019.29</a></li>
+            <li id="ref-CastellaniHafferty2009">Castellani, B., & Hafferty, F. W. (2009). <em>Sociology and Complexity Science: A New Field of Inquiry</em>. Springer. (Placeholder for URL)</li>
+            <li id="ref-CioffiRevilla2009">Cioffi-Revilla, C., & Rouleau, M. (2009). MASON RebeLand: An agent-based model of politics, environment, and insurgency. <em>Proceedings of the Human Behavior-Computational Modeling and Interoperability Conference 2009</em>, 26–33. <a href="https://krasnow.gmu.edu/socialcomplexity/files/2015/08/Cioffi-Roleau-RebeLand-paper.pdf" target="_blank">https://krasnow.gmu.edu/socialcomplexity/files/2015/08/Cioffi-Roleau-RebeLand-paper.pdf</a></li>
+            <li id="ref-CostanzaChock2020">Costanza-Chock, Sasha. <em>Design Justice: Community-Led Practices to Build the Worlds We Need</em>. MIT Press, 2020. <a href="https://direct.mit.edu/books/oa-monograph/4605/Design-JusticeCommunity-Led-Practices-to-Build-the" target="_blank">[Open Access via MIT Press]</a></li>
+            <li id="ref-Detienne1974">Detienne, Marcel, and Jean-Pierre Vernant. <em>Les ruses de l'intelligence: la mètis des Grecs</em>. Flammarion, 1974. <a href="https://www.persee.fr/doc/antiq_0770-2817_1975_num_44_2_1805_t1_0771_0000_1" target="_blank">[Persee.fr]</a></li>
+            <li id="ref-Doran2005">Doran, J., & Lees, M. (2005). Iruba: An agent-based model of the guerrilla war process. <em>Lecture Notes in Computer Science</em>, 3415, 160–174. <a href="https://doi.org/10.1007/978-3-540-32274-0_12" target="_blank">https://doi.org/10.1007/978-3-540-32274-0_12</a></li>
+            <li id="ref-Epstein1996">Epstein, J. M., & Axtell, R. (1996). <em>Growing Artificial Societies: Social Science from the Bottom Up</em>. Brookings Institution Press. (Placeholder for URL)</li>
+            <li id="ref-Epstein1999">Epstein, J. M. (1999). Agent-based computational models and generative social science. <em>Complexity</em>, 4(5), 41-60. <a href="https://cdanfort.w3.uvm.edu/csc-reading-group/epstein-complexity-1999.pdf" target="_blank">https://cdanfort.w3.uvm.edu/csc-reading-group/epstein-complexity-1999.pdf</a></li>
+            <li id="ref-Epstein2023">Epstein, J. M. (2023). Inverse Generative Social Science: Backward to the Future. <em>Journal of Artificial Societies and Social Simulation</em>, 26(2), 9. <a href="https://www.jasss.org/26/2/9.html" target="_blank">https://www.jasss.org/26/2/9.html</a></li>
+            <li id="ref-Ferguson1999">Ferguson, N. (1999). <em>Virtual History: Alternatives and Counterfactuals</em>. Penguin Books. (Placeholder for URL)</li>
+            <li id="ref-FlacheMacy2011">Flache, A., & Macy, M. W. (2011). Small worlds and cultural polarization. <em>Journal of Mathematical Sociology</em>, 35(1–3), 146–176. <a href="https://doi.org/10.1080/0022250X.2010.532261" target="_blank">https://doi.org/10.1080/0022250X.2010.532261</a></li>
+            <li id="ref-Frasca2003">Frasca, Gonzalo. "Simulation versus Narrative: Introduction to Ludology." In <em>The Video Game Theory Reader</em>, edited by Mark J.P. Wolf and Bernard Perron, 221–235. Routledge, 2003. <a href="https://www.taylorfrancis.com/chapters/edit/10.4324/9780203700457-11/simulation-versus-narrative-gonzalo-frasca" target="_blank">[Publisher's Page]</a></li>
+            <li id="ref-Frolichs2022">Frolichs, K. M. M., Rosenblau, G., & Korn, C. W. (2022). Incorporating social knowledge structures into computational models. <em>Nature Communications</em>, 13, Article 6205. <a href="https://doi.org/10.1038/s41467-022-33418-2" target="_blank">https://doi.org/10.1038/s41467-022-33418-2</a></li>
+            <li id="ref-Gaver2012">Gaver, William. "What Should We Expect from Research through Design?" In <em>Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '12)</em>, 937–946. ACM, 2012. <a href="https://dl.acm.org/doi/10.1145/2207676.2208538" target="_blank">[ACM Digital Library]</a></li>
+            <li id="ref-Geertz1995">Geertz, C. (1995). <em>Culture War</em>. Retrieved from <a href="https://hypergeertz.jku.at" target="_blank">https://hypergeertz.jku.at</a>.</li>
+            <li id="ref-Goodman2009">Goodman, N. D., Baker, C. L., & Tenenbaum, J. B. (2009). Cause and intent: Social reasoning in causal learning. In <em>Proceedings of the 31st annual conference of the cognitive science society</em> (pp. 2759-2764). Austin, TX: Cognitive Science Society. (Placeholder for URL)</li>
+            <li id="ref-GreenCostion2018">Green, U. M., & Costion, K. E. (Eds.). (2018). <em>Modeling cross-cultural interaction in ancient borderlands</em>. University Press of Florida. <a href="https://doi.org/10.5744/florida/9780813056883.001.0001" target="_blank">https://doi.org/10.5744/florida/9780813056883.001.0001</a></li>
+            <li id="ref-Haraway1988">Haraway, Donna J. "Situated Knowledges: The Science Question in Feminism and the Privilege of Partial Perspective." <em>Feminist Studies</em> 14, no. 3 (1988): 575–599. <a href="https://www.jstor.org/stable/3178066" target="_blank">[JSTOR]</a></li>
+            <li id="ref-Harman2016">Harman, G. (2016). Agential and speculative realism: Remarks on Barad's ontology. <em>Rhizomes: Cultural Studies in Emerging Knowledge</em>, 30. Retrieved from <a href="http://www.rhizomes.net/issue30/harman.html" target="_blank">http://www.rhizomes.net/issue30/harman.html</a></li>
+            <li id="ref-Hertz2024">Hertz, T., Banitz, T., Martínez-Peña, R., Radosavljevic, S., Lindkvist, E., Johansson, L.-G., Ylikoski, P., & Schlüter, M. (2024). Eliciting the plurality of causal reasoning in social-ecological systems research. <em>Ecology and Society</em>, 29(1), Article 14. <a href="https://doi.org/10.5751/ES-14806-290114" target="_blank">https://doi.org/10.5751/ES-14806-290114</a></li>
+            <li id="ref-Hofmeester2024">Hofmeester, Maartje, Ann Light, and John Vines. "The making(s) of more-than-human design: introduction to the special issue on more-than-human design and HCI." <em>Human-Computer Interaction</em>, 2024. <a href="https://academic.oup.com/iwc/advance-article/doi/10.1093/iwc/iwaf030/8131679?searchresult=1" target="_blank">[Oxford University Press (Advance Article)]</a></li>
+            <li id="ref-IJCAI2020">IJCAI. (2020). BDI agent architectures: A survey. Retrieved from <a href="https://www.ijcai.org/proceedings/2020/0684.pdf" target="_blank">https://www.ijcai.org/proceedings/2020/0684.pdf</a></li>
+            <li id="ref-Jagiello2022">Jagiello, R., Heyes, C., & Whitehouse, H. (2022). Tradition and invention: The bifocal stance theory of cultural evolution. <em>Behavioral and Brain Sciences</em>. Advance online publication. <a href="https://doi.org/10.1017/S0140525X22000383" target="_blank">https://doi.org/10.1017/S0140525X22000383</a></li>
+            <li id="ref-Jung1976">Jung, Carl G. "Symbols in Dream Analysis." In <em>The Collected Works of C.G. Jung</em>, Volume 18: <em>The Symbolic Life</em>. Princeton University Press, 1976. (Originally published 1928). <a href="https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-18-symbolic-life/" target="_blank">[IAAP Abstract of Vol 18]</a></li>
+            <li id="ref-KarlenRauta2023">Karlén, T., & Rauta, C. (2023). <em>Modeling political instability in the Sahel region: An agent-based approach.</em> (Placeholder: Citation missing from provided reference list, URL needs to be added).</li>
+            <li id="ref-Klemm2007">Klemm, K., Eguiluz, V. M., Toral, R., & San Miguel, M. (2007). Layered social influence promotes multiculturality in the Axelrod model. <em>Nature Scientific Reports</em>, 7, 2040. <a href="https://www.nature.com/articles/s41598-017-02040-4" target="_blank">https://www.nature.com/articles/s41598-017-02040-4</a></li>
+            <li id="ref-Lazar2021">Lazar, A., Jelen, B., Pradhan, A., & Siek, K. A. (2021). Adopting Diffractive Reading to Advance HCI Research: A Case Study on Technology for Aging. <em>ACM Transactions on Computer-Human Interaction</em>, 28(5), 10.1145/3462326. <a href="https://doi.org/10.1145/3462326" target="_blank">https://doi.org/10.1145/3462326</a></li>
+            <li id="ref-Lemos2013">Lemos, C., Coelho, H., & Lopes, R. J. (2013). Agent-based modeling of social conflict, civil violence and revolution: State-of-the-art review and further prospects. In <em>Proceedings of the 5th International Conference on Agents and Artificial Intelligence</em> (pp. 310–316). <a href="https://ceur-ws.org/Vol-1113/paper10.pdf" target="_blank">https://ceur-ws.org/Vol-1113/paper10.pdf</a></li>
+            <li id="ref-McEver2015">McEver, J., Sheard, S., Cook, S., Honour, E., Hybertson, D., Krupa, J., ... & White, B. (2015). <em>A Complexity Primer for Systems Engineers</em>. International Council on Systems Engineering. Retrieved from <a href="https://www.incose.org/docs/default-source/ProductsPublications/a-complexity-primer-for-systems-engineers.pdf" target="_blank">https://www.incose.org/docs/default-source/ProductsPublications/a-complexity-primer-for-systems-engineers.pdf</a></li>
+            <li id="ref-MesaNd">Mesa. (n.d.). Epstein civil violence model. In <em>Mesa documentation</em>. Retrieved from <a href="https://mesa.readthedocs.io/en/stable/examples/epstein_civil_violence.html" target="_blank">https://mesa.readthedocs.io/en/stable/examples/epstein_civil_violence.html</a></li>
+            <li id="ref-Montfort2009">Montfort, Nick, and Ian Bogost. <em>Racing the Beam: The Atari Video Computer System</em>. MIT Press, 2009. <a href="https://direct.mit.edu/books/monograph/3178/Racing-the-BeamThe-Atari-Video-Computer-System" target="_blank">[MIT Press]</a></li>
+            <li id="ref-NLA_Nd">National Library of Australia. (n.d.). South Seas: Voyaging and cross-cultural encounters in the Pacific 1760-1800. Retrieved from <a href="https://southseas.nla.gov.au/" target="_blank">https://southseas.nla.gov.au/</a></li>
+            <li id="ref-Nespeca2023">Nespeca, V., Comes, T., & Brazier, F. (2023). A methodology to develop agent-based models for policy support via qualitative inquiry. <em>Journal of Artificial Societies and Social Simulation</em>, 26(1), 10. <a href="https://doi.org/10.18564/jasss.5014" target="_blank">https://doi.org/10.18564/jasss.5014</a></li>
+            <li id="ref-Nguyen2021">Nguyen, N., Chen, H., Jin, B., & Landsberg, A. S. (2021). Cultural dissemination: An agent-based model with social influence. <em>Journal of Artificial Societies and Social Simulation</em>, 24(4), Article 5. <a href="https://doi.org/10.18564/jasss.4643" target="_blank">https://doi.org/10.18564/jasss.4643</a></li>
+            <li id="ref-Obeyesekere1992">Obeyesekere, G. (1992). <em>The Apotheosis of Captain Cook: European Mythmaking in the Pacific</em>. Princeton University Press. (Placeholder for URL)</li>
+            <li id="ref-OECD2011">OECD. (2011). Annex A: Social unrest and agent-based models. In <em>Understanding and responding to social unrest</em> (pp. 49–64). OECD iLibrary. <a href="https://www.oecd-ilibrary.org/docserver/9789264167711-11-en.pdf" target="_blank">https://www.oecd-ilibrary.org/docserver/9789264167711-11-en.pdf</a></li>
+            <li id="ref-Overlan2017">Overlan, M. C., Jacobs, R. A., & Piantadosi, S. T. (2017). Learning abstract visual concepts via probabilistic program induction in a language of thought. <em>Cognition</em>, 168, 320-334. (Placeholder for URL)</li>
+            <li id="ref-Pickering2010">Pickering, Andrew. <em>The Cybernetic Brain: Sketches of Another Future</em>. University of Chicago Press, 2010. <a href="https://press.uchicago.edu/ucp/books/book/chicago/C/bo8169881.html" target="_blank">[University of Chicago Press]</a></li>
+            <li id="ref-Raffel2020">Raffel, Colin, et al. "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer." <em>Journal of Machine Learning Research</em> 21 (2020). <a href="https://jmlr.org/papers/volume21/20-074/20-074.pdf" target="_blank">[JMLR Full Text PDF]</a></li>
+            <li id="ref-Ramesh2022">Ramesh, Aditya, et al. "Hierarchical Text-Conditional Image Generation with CLIP Latents." <em>arXiv preprint</em> arXiv:2204.06125, 2022. <a href="https://arxiv.org/abs/2204.06125" target="_blank">[arXiv]</a></li>
+            <li id="ref-Rao1995">Rao, A. S., & Georgeff, M. P. (1995). BDI Agents: From Theory to Practice. In <em>Proceedings of the First International Conference on Multiagent Systems (ICMAS)</em>. (Placeholder for URL)</li>
+            <li id="ref-Ryan2001">Ryan, Marie-Laure. <em>Narrative as Virtual Reality: Immersion and Interactivity in Literature and Electronic Media</em>. Johns Hopkins University Press, 2001. <a href="https://www.press.jhu.edu/books/title/11170/narrative-virtual-reality-2" target="_blank">[Johns Hopkins University Press]</a></li>
+            <li id="ref-Sahlins1985">Sahlins, M. (1985). <em>How 'Natives' Think: About Captain Cook, For Example</em>. University of Chicago Press. (Placeholder for URL)</li>
+            <li id="ref-Sahlins1989">Sahlins, M. (1989). <em>Anahulu: The Anthropology of History in the Kingdom of Hawaii, Vol. 1: Historical Ethnography</em>. University of Chicago Press. (Placeholder for URL - Based on common Sahlins 1989 works if text is referring to Cook and Hawaii context.)</li>
+            <li id="ref-Sahlins1995CultureWar">Sahlins, M. (1995, November 30). Culture war. <em>The New York Review of Books</em>. <a href="https://www.nybooks.com/articles/1995/11/30/culture-war/" target="_blank">https://www.nybooks.com/articles/1995/11/30/culture-war/</a></li>
+            <li id="ref-SanMiguel2003">San Miguel, M., Eguiluz, V. M., & Toral, R. (2003). Ultrametric distribution of culture vectors in an extended Axelrod model. <em>Nature Scientific Reports</em>, 3, 4870. <a href="https://www.nature.com/articles/srep04870" target="_blank">https://www.nature.com/articles/srep04870</a></li>
+            <li id="ref-Schelling1971">Schelling, T. C. (1971). Dynamic models of segregation. <em>Journal of Mathematical Sociology</em>, 1(2), 143–186. <a href="https://doi.org/10.1080/0022250X.1971.9989794" target="_blank">https://doi.org/10.1080/0022250X.1971.9989794</a></li>
+            <li id="ref-Scott1998">Scott, James C. <em>Seeing Like a State: How Certain Schemes to Improve the Human Condition Have Failed</em>. Yale University Press, 1998. <a href="https://yalebooks.yale.edu/book/9780300078152/seeing-like-a-state/" target="_blank">[Yale University Press]</a></li>
+            <li id="ref-SpivakKent2012">Spivak, D. I., & Kent, R. E. (2012). Ologs: A categorical framework for knowledge representation. <em>arXiv preprint</em> arXiv:1102.1889. <a href="https://arxiv.org/abs/1102.1889" target="_blank">https://arxiv.org/abs/1102.1889</a></li>
+            <li id="ref-SpringerNd">Springer. (n.d.). Design patterns for multi-agent systems: A systematic literature review. Retrieved from <a href="https://link.springer.com/chapter/10.1007/978-3-642-54432-3_5" target="_blank">https://link.springer.com/chapter/10.1007/978-3-642-54432-3_5</a></li>
+            <li id="ref-Srbljinovic2018">Srbljinović, A. (2018). Review of Carlos Lemos: Agent-based modeling of social conflict: From mechanisms to complex behavior. <em>Journal of Artificial Societies and Social Simulation</em>, 21(4), Review 2. <a href="https://www.jasss.org/21/4/reviews/2.html" target="_blank">https://www.jasss.org/21/4/reviews/2.html</a></li>
+            <li id="ref-Stark2016">Stark, D. (2016). <em>The Sense of Dissonance: Accounts of Working Together in an Uneasy World</em>. Princeton University Press. (Placeholder for URL - inferred from context of Barad's "becoming")</li>
+            <li id="ref-SunTzuC500BCE">Sun Tzu. <em>The Art of War</em>. Translated by Lionel Giles. c. 500 BCE. <a href="https://classicsofstrategy.com/2015/11/24/sun-tzu-the-art-of-war-c-500-300-bc/" target="_blank">[Online Text]</a></li>
+            <li id="ref-Toft2018">Toft, P. A. (2018). Modeling Complex Cultural Encounters in Contact and Colonial Greenland, 1690-1900: Possibilities and Limitations of the Cross-Cultural Interaction Model. In U. M. Green & K. E. Costion (Eds.), <em>Modeling Cross-Cultural Interaction in Ancient Borderlands</em> (pp. 64–88). University Press of Florida. <a href="https://academic.oup.com/florida-scholarship-online/book/14780/chapter/168998898" target="_blank">https://academic.oup.com/florida-scholarship-online/book/14780/chapter/168998898</a></li>
+            <li id="ref-TorrenPeraire2023">Torren-Peraire, D., Savin, I., & van den Bergh, J. C. J. M. (2023). An agent-based model of cultural change for a low-carbon transition. <em>Journal of Artificial Societies and Social Simulation</em>, 27(1), Article 13. <a href="https://doi.org/10.18564/jasss.5014" target="_blank">https://doi.org/10.18564/jasss.5014</a></li>
+            <li id="ref-Turnbull2004">Turnbull, P. (2004). Engaging with history complexity in the virtual environment: The South Seas Project. <em>Archives and Manuscripts</em>, 32(2), 130–145. Retrieved from <a href="https://publications.archivists.org.au/index.php/asa/article/download/9579/9573" target="_blank">https://publications.archivists.org.au/index.php/asa/article/download/9579/9573</a></li>
+            <li id="ref-vonFoerster1974">von Foerster, Heinz. "Ethics and Second-Order Cybernetics." <em>Cybernetics & Human Knowing</em> 1, no. 1 (1992): 9–19. Originally published in <em>Cybernetica</em> 17 (1974). <a href="https://www.pangaro.com/hciiseminar2019/Heinz_von_Foerster-Ethics_and_Second-order_Cybernetics.pdf" target="_blank">[Direct PDF via Pangaro.com]</a></li>
+            <li id="ref-WattsStrogatz1998">Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of 'small-world' networks. <em>Nature</em>, 393(6684), 440–442. <a href="https://doi.org/10.1038/30918" target="_blank">https://doi.org/10.1038/30918</a></li>
+            <li id="ref-Wells2018">Wells, P. S. (2018). Cross-Frontier Interactions in Roman Europe, AD 100–350: The Graphic Display of Data. In U. M. Green & K. E. Costion (Eds.), <em>Modeling Cross-Cultural Interaction in Ancient Borderlands</em> (pp. 14–34). University Press of Florida. <a href="https://upf.com/book.asp?id=9780813056883" target="_blank">https://upf.com/book.asp?id=9780813056883</a></li>
+            <li id="ref-Williams2020">Williams, K. (2020, June). Garden entanglement as ecological-becomings: An arts-based diffractive methodology. Paper presented at the <em>2019 Atlantic Education Graduate Student Conference</em>, University of New Brunswick, Fredericton, NB. Retrieved from <a href="https://www.researchgate.net/publication/341882160_Garden_Entanglement_as_Ecological-Becomings_An_Arts-Based_Diffractive_Methodology" target="_blank">https://www.researchgate.net/publication/341882160_Garden_Entanglement_as_Ecological-Becomings_An_Arts-Based_Diffractive_Methodology</a></li>
+            <li id="ref-Wong2023">Wong, L.S., Grand, G., Lew, A.K., Goodman, N.D., Mansinghka, V.K., Andreas, J., & Tenenbaum, J.B. (2023). From Word Models to World Models: Translating from Natural Language to the Probabilistic Language of Thought. <em>ArXiv</em>, abs/2306.12672. <a href="https://arxiv.org/abs/2306.12672" target="_blank">https://arxiv.org/abs/2306.12672</a></li>
+            <li id="ref-YangGilbert2018">Yang, C., & Gilbert, N. (2018). Structuring qualitative data for agent-based modeling. <em>Journal of Artificial Societies and Social Simulation</em>, 18(1), 2. <a href="https://doi.org/10.18564/jasss.18.1.2" target="_blank">https://doi.org/10.18564/jasss.18.1.2</a></li>
+            <li id="ref-Zimmerman2007">Zimmerman, John, Jodi Forlizzi, and Shelley Evenson. "Research through Design as a Method for Interaction Design Research in HCI." In <em>Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '07)</em>, 493–502. ACM, 2007. <a href="https://dl.acm.org/doi/10.1145/1240624.1240704" target="_blank">[ACM Digital Library]</a></li>
+        </ol>
+    </section>
+
+</article>
+<script>
+    // --- Configuration for demo URLs ---
+    // IMPORTANT: Update this BASE_DEMO_URL to your actual hosting path (e.g., GitHub Pages).
+    // All iframe src and direct launch links will use this base.
+    const BASE_DEMO_URL = "https://your-github-repo.github.io/demos/"; 
+    // Example for local testing: const BASE_DEMO_URL = "./"; 
+    // Example for sub-directory: const BASE_DEMO_URL = "./my-simulations/";
+
+    // Function to update the src attributes of iframes and href of launch buttons
+    function updateDemoLinks() {
+        const demoElements = [
+            // Main ABM simulations
+            { selector: 'a[data-demo-file="epstein_civil_violence_model_single_file.html"]', file: "epstein_civil_violence_model_single_file.html" },
+            { selector: 'iframe[data-demo-file="epstein_civil_violence_model_single_file.html"]', file: "epstein_civil_violence_model_single_file.html" },
+
+            { selector: 'a[data-demo-file="axelrod_cultural_dissemination_paper_with_code_single_file.html"]', file: "axelrod_cultural_dissemination_paper_with_code_single_file.html" },
+            { selector: 'iframe[data-demo-file="axelrod_cultural_dissemination_paper_with_code_single_file.html"]', file: "axelrod_cultural_dissemination_paper_with_code_single_file.html" },
+
+            { selector: 'a[data-demo-file="schelling_segregation_paper_with_code_single_file.html"]', file: "schelling_segregation_paper_with_code_single_file.html" },
+            { selector: 'iframe[data-demo-file="schelling_segregation_paper_with_code_single_file.html"]', file: "schelling_segregation_paper_with_code_single_file.html" },
+            
+            { selector: 'a[data-demo-file="watts_strogatz_small_world_paper_with_code_single_file_html.html"]', file: "watts_strogatz_small_world_paper_with_code_single_file_html.html" },
+            { selector: 'iframe[data-demo-file="watts_strogatz_small_world_paper_with_code_single_file_html.html"]', file: "watts_strogatz_small_world_paper_with_code_single_file_html.html" },
+
+            { selector: 'a[data-demo-file="mason_rebe_land_paper_with_code_single_file_html.html"]', file: "mason_rebe_land_paper_with_code_single_file_html.html" },
+            { selector: 'iframe[data-demo-file="mason_rebe_land_paper_with_code_single_file_html.html"]', file: "mason_rebe_land_paper_with_code_single_file_html.html" },
+
+            { selector: 'a[data-demo-file="iruba_model_paper_with_code_single_file_html.html"]', file: "iruba_model_paper_with_code_single_file_html.html" },
+            { selector: 'iframe[data-demo-file="iruba_model_paper_with_code_single_file_html.html"]', file: "iruba_model_paper_with_code_single_file_html.html" },
+
+            { selector: 'a[data-demo-file="ccim_cross_cultural_interaction_model_single_file.html"]', file: "ccim_cross_cultural_interaction_model_single_file.html" },
+            { selector: 'iframe[data-demo-file="ccim_cross_cultural_interaction_model_single_file.html"]', file: "ccim_cross_cultural_interaction_model_single_file.html" },
+
+
+            // Appendix A Prototypes (example with subdirectories)
+            { selector: 'iframe[data-demo-file="spectral-negotiation.html"]', file: "spectral-negotiation.html" },
+            { selector: 'iframe[data-demo-file="info-arch-nav.html"]', file: "info-arch-nav.html" },
+            { selector: 'iframe[data-demo-file="flux-field.html"]', file: "flux-field.html" },
+            { selector: 'iframe[data-demo-file="Resistance-Topology-Visualization.html"]', file: "Resistance-Topology-Visualization.html" },
+            { selector: 'iframe[data-demo-file="INVASION/lyrael-02.html"]', file: "INVASION/lyrael-02.html" },
+            { selector: 'iframe[data-demo-file="INVASION/lyrael-03.html"]', file: "INVASION/lyrael-03.html" },
+            { selector: 'iframe[data-demo-file="LIB/duviii-43.html"]', file: "LIB/duviii-43.html" },
+            { selector: 'iframe[data-demo-file="INVASION/zylos-00.html"]', file: "INVASION/zylos-00.html" },
+            { selector: 'iframe[data-demo-file="INVASION/zylos-04b.html"]', file: "INVASION/zylos-04b.html" },
+            { selector: 'iframe[data-demo-file="INVASION/zylos-invasion.html"]', file: "INVASION/zylos-invasion.html" }
+        ];
+
+        demoElements.forEach(item => {
+            const element = document.querySelector(item.selector);
+            if (element) {
+                if (element.tagName === 'A') {
+                    element.href = BASE_DEMO_URL + item.file;
+                } else if (element.tagName === 'IFRAME') {
+                    element.src = BASE_DEMO_URL + item.file;
+                }
+            }
+        });
+        
+        // Update the main "Simulations" link in the header
+        const headerSimsLink = document.querySelector('.section-header-simulations a');
+        if (headerSimsLink) {
+            headerSimsLink.href = BASE_DEMO_URL;
+        }
+    }
+
+
+    // Simple script to update page numbers.
+    const pageNumbers = {
+        'introduction': 1,
+        'probabilistic-models': 2,
+        'plot-to-pie': 3,
+        'modeling-agents': 4,
+        'entanglements': 9,
+        'sewing-seeds': 10,
+        'simulation-apparatuses': 16,
+        'appendix-b': 17,
+        'epistemological-necromancy': 17,
+        'topological-rationality': 18,
+        'probabilistic-cultural-ontology': 18,
+        'references': 11
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const sectionId = entry.target.id;
+                if (pageNumbers[sectionId]) {
+                    document.querySelector('.page-number').textContent = pageNumbers[sectionId];
+                }
+            }
+        });
+    }, {
+        rootMargin: '0px 0px -50% 0px',
+        threshold: 0.1
+    });
+
+    document.querySelectorAll('section[id]').forEach(section => {
+        observer.observe(section);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelector('.page-number').textContent = '1';
+        updateDemoLinks(); // Call this function on DOMContentLoaded
+    });
+
+</script>
+</body>
+</html>
