@@ -758,6 +758,7 @@
         <div><span class="kbd-tag">Shift</span> Fast Chart Warp at Sea / Sprint Ashore &nbsp;·&nbsp; <span class="kbd-tag">X</span> Drop Anchor</div>
         <div><span class="kbd-tag">Right-Click</span> Chart Waypoint &nbsp;·&nbsp; <span class="kbd-tag">Right-Drag</span> 3D Orbit (<span class="kbd-tag">C</span> Center)</div>
         <div><span class="kbd-tag">Tab</span> / <span class="kbd-tag">L</span> Flip the lens &nbsp;·&nbsp; <span class="kbd-tag">Q</span> Deal with whoever is near &nbsp;·&nbsp; <span class="kbd-tag">K</span> The model, embodied</div>
+        <div><span class="kbd-tag">Click</span> a person, or <span class="kbd-tag">I</span> for whoever is nearest: open that person’s mind &nbsp;·&nbsp; <span class="kbd-tag">Shift</span> Run</div>
         <div><span class="kbd-tag">1</span>–<span class="kbd-tag">4</span> Chart, Gull, Nest, Bridge &nbsp;·&nbsp; <span class="kbd-tag">V</span> Cycle camera &nbsp;·&nbsp; <span class="kbd-tag">P</span> Pace &nbsp;·&nbsp; <span class="kbd-tag">M</span> Sound &nbsp;·&nbsp; <span class="kbd-tag">R</span> Refloat</div>
       </div>
     </div>
@@ -4448,6 +4449,60 @@
       }
     },
 
+    cookNoise() {
+      if (!this._noise) {
+        const n = this.ctx.sampleRate, b = this.ctx.createBuffer(1, n, n), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        this._noise = b;
+      }
+      return this._noise;
+    },
+    // one footfall: a soft thud on sand, a slosh in the surf
+    footstep(wet, run) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime, src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      src.buffer = this.cookNoise(); src.playbackRate.value = 0.7 + Math.random() * 0.5;
+      f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.value = wet ? 900 + Math.random() * 500 : 330 + Math.random() * 160; f.Q.value = wet ? 0.8 : 0.5;
+      const dur = wet ? 0.2 : 0.085, vol = (wet ? 0.075 : 0.11) * (run ? 1.3 : 1);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+      src.connect(f); f.connect(g); g.connect(this.comp);
+      src.onended = () => { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (_e) {} };
+      src.start(now, Math.random() * 0.8, dur + 0.03);
+    },
+    // voices of a crowd: 'gasp' | 'cry' | 'shout' | 'wail' | 'cheer'
+    crowd(kind, size) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (now - (this._lastCrowd || 0) < 0.25) return;
+      this._lastCrowd = now;
+      const K = { gasp: [5, 520, 0.72, 0.22, 0.020, 1500], cry: [7, 640, 0.7, 0.62, 0.030, 1300], shout: [6, 230, 0.86, 0.42, 0.034, 900], wail: [4, 560, 0.55, 1.5, 0.026, 1100], cheer: [6, 380, 1.25, 0.5, 0.024, 1200] }[kind] || [4, 400, 0.8, 0.3, 0.02, 1000];
+      const n = Math.max(2, Math.min(9, Math.round(K[0] * (size || 1))));
+      for (let i = 0; i < n; i++) {
+        const t0 = now + Math.random() * (kind === 'wail' ? 0.5 : 0.16), f0 = K[1] * (0.72 + Math.random() * 0.62), dur = K[3] * (0.7 + Math.random() * 0.6);
+        const osc = this.ctx.createOscillator(), bp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f0, t0); osc.frequency.exponentialRampToValueAtTime(Math.max(60, f0 * K[2]), t0 + dur);
+        bp.type = 'bandpass'; bp.frequency.value = K[5] * (0.8 + Math.random() * 0.4); bp.Q.value = 2.2;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(K[4], t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+        osc.connect(bp); bp.connect(g); g.connect(this.comp);
+        osc.onended = () => { try { osc.disconnect(); bp.disconnect(); g.disconnect(); } catch (_e) {} };
+        osc.start(t0); osc.stop(t0 + dur + 0.03);
+      }
+    },
+    // the standing murmur of however many people are near, tighter and higher as the shore tenses
+    setCrowd(level, tension) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (!this._mur) {
+        if (this.muted || level < 0.02) return;
+        const src = this.ctx.createBufferSource(), bp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        src.buffer = this.cookNoise(); src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 1.1; g.gain.value = 0.0001;
+        src.connect(bp); bp.connect(g); g.connect(this.comp); src.start();
+        this._mur = { bp, g };
+      }
+      const now = this.ctx.currentTime;
+      this._mur.g.gain.setTargetAtTime(this.muted ? 0.0001 : Math.min(0.05, 0.004 + level * 0.04), now, 0.6);
+      this._mur.bp.frequency.setTargetAtTime(360 + 420 * tension, now, 0.8);
+    },
+
     bell(freq) {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
@@ -4490,7 +4545,7 @@
 
     tribalDrumHit(vol, rate, wx, wy) {
       if (this.muted || !this.ctx || this.ctx.state !== 'running' || !this.warDrumBuf) return;
-      this.playSpatialBuf(this.warDrumBuf, vol || 0.26, rate || 1.0, wx, wy);
+      this.playSpatialBuffer(this.warDrumBuf, wx, wy, vol || 0.26, (rate || 1.0) * 0.96, (rate || 1.0) * 1.04);
     },
 
     khanWarHorn(triumphant) {
@@ -7279,7 +7334,7 @@
       const sprinting = !!(Input.keys['ShiftLeft'] || Input.keys['ShiftRight'] || (Input.joyActive && Input.joyRimWarp));
       const hCur = terrainHeight(this.x, this.y);
       const inSurf = hCur < 0.006;
-      const baseFootSpd = (sprinting ? 188 : 126) * (inSurf ? 0.84 : 1.0);
+      const baseFootSpd = (COOK ? (sprinting ? 42 : 20) : (sprinting ? 188 : 126)) * (inSurf ? 0.84 : 1.0); // 1779: a person walks at a person's pace
 
       let moveWX = 0, moveWY = 0;
       if (mag > 0.04) {
@@ -7296,7 +7351,8 @@
         if (this.aimHoldTimer <= 0.05 && !Input.mobileFireHeld && !Input.mouseFireHeld) {
           this.facing = turnAngleSmooth(this.facing, Math.atan2(moveWY, moveWX), rawDt * 13.5);
         }
-        this.stride += rawDt * (inSurf ? 8.5 : (sprinting ? 15.5 : 11.2)) * Math.max(0.45, mag);
+        this.stride += rawDt * (COOK ? (inSurf ? 6.0 : (sprinting ? 11.5 : 6.8)) : (inSurf ? 8.5 : (sprinting ? 15.5 : 11.2))) * Math.max(0.45, mag);
+        if (COOK) { const stp = Math.floor(this.stride / Math.PI); if (stp !== this._stp) { this._stp = stp; Sound.footstep(inSurf, sprinting); } }
       }
 
       this.vx += (moveWX - this.vx) * Math.min(1, rawDt * 14.0);
@@ -7340,7 +7396,7 @@
         const sDist = Math.hypot(sdx, sdy);
         if (sDist > 190) { sq.x = gx; sq.y = gy; }
         else {
-          const desSpd = Math.min(215, sDist * 4.8);
+          const desSpd = Math.min(COOK ? 50 : 215, sDist * 4.8);
           const desVX = sDist > 0.6 ? (sdx / sDist) * desSpd : 0;
           const desVY = sDist > 0.6 ? (sdy / sDist) * desSpd : 0;
           sq.vx += (desVX - sq.vx) * Math.min(1, rawDt * 10.5);
@@ -7350,8 +7406,8 @@
         }
         const sqSpd = Math.hypot(sq.vx, sq.vy);
         const sqSurf = terrainHeight(sq.x, sq.y) < 0.006;
-        if (sqSpd > 14) {
-          sq.stride += rawDt * (sqSurf ? 8.2 : 11.5) * Math.min(1.5, sqSpd / 110);
+        if (sqSpd > (COOK ? 4 : 14)) {
+          sq.stride += rawDt * (sqSurf ? 8.2 : 11.5) * Math.min(1.5, sqSpd / (COOK ? 34 : 110));
         }
         // Autonomous Marine Suppression against nearby hostile riflemen within 175m!
         let aimedAtFoe = false;
@@ -11545,6 +11601,7 @@
   // Instant 0ms Ripple-Salvo Broadside / Bow-Chaser Trigger (fires immediately on pointerdown or held trigger!)
   function fireManual3DAimedSalvo(targetWX, targetWY) {
     if (BevyWorld.resources.gameOver) return;
+    if (COOK && CultureField.F.pickGuard && performance.now() - CultureField.F.pickGuard < 900) return;
     if (ShoreParty.active) {
       ShoreParty.fireMarineVolley(targetWX, targetWY);
       return;
@@ -15115,7 +15172,7 @@ ${CookTerrain.GLSL}
         pushMesh3D(MESH_SMALL_BOAT, ShoreParty.skiffX, ShoreParty.skiffY, skZ, 0.86, 0.86, ShoreParty.skiffA, 0, 0.04, 0.95, 0.88, 0.72, mAlpha);
 
         const pSt = FACTION_STYLES[Player.faction % NUM_NATIONS];
-        const capSpdFrac = Math.min(1.15, Math.hypot(ShoreParty.vx, ShoreParty.vy) / 120.0);
+        const capSpdFrac = Math.min(1.15, Math.hypot(ShoreParty.vx, ShoreParty.vy) / (COOK ? 44.0 : 120.0));
         const capH = terrainHeight(ShoreParty.x, ShoreParty.y);
         const capWading = capH < 0.006;
         const capGz = Math.max(0.0, terrainElevation3D(ShoreParty.x, ShoreParty.y, elevS));
@@ -15137,7 +15194,7 @@ ${CookTerrain.GLSL}
         // 4 Independent Flanking Naval Marines!
         for (let m = 0; m < ShoreParty.squad.length; m++) {
           const sq = ShoreParty.squad[m];
-          const mSpd = Math.min(1.15, Math.hypot(sq.vx, sq.vy) / 115.0);
+          const mSpd = Math.min(1.15, Math.hypot(sq.vx, sq.vy) / (COOK ? 44.0 : 115.0));
           const mH = terrainHeight(sq.x, sq.y);
           const mGz = Math.max(0.0, terrainElevation3D(sq.x, sq.y, elevS));
           const mAim = capAiming || sq.recoil > 0.05;
@@ -17775,6 +17832,8 @@ ${CookTerrain.GLSL}
       if (!e.repeat) CultureField.engage();
     } else if (e.code === 'KeyK') {
       if (!e.repeat) CookCodex.toggle();
+    } else if (e.code === 'KeyI') {
+      if (!e.repeat) CultureField.inspect();
     } else if (e.code === 'KeyP') {
       GamePace.cycle();
     } else if (e.code === 'KeyV') {
@@ -17787,7 +17846,8 @@ ${CookTerrain.GLSL}
       const mpM = document.getElementById('mpModal');
       const hpM = document.getElementById('helpModal');
       const ntM = document.getElementById('nationModal');
-      if (ntM && ntM.classList.contains('open')) ntM.classList.remove('open');
+      if (CultureField.F.sel) CultureField.select(null);
+      else if (ntM && ntM.classList.contains('open')) ntM.classList.remove('open');
       else if (mpM && mpM.classList.contains('open')) mpM.classList.remove('open');
       else if (hpM && hpM.classList.contains('open')) hpM.classList.remove('open');
       else if (CookCodex.isOpen()) CookCodex.toggle(false);
@@ -17852,6 +17912,38 @@ ${CookTerrain.GLSL}
     const ACT_KEY = ['labor', 'watch', 'trade', 'offer', 'follow', 'take', 'kapu', 'taunt', 'strike', 'muster', 'flee', 'chant', 'prostrate', 'provide', 'enforce', 'prophesy', 'parley', 'demand', 'display', 'revel'];
     const mark = function () { for (let k = 0; k < arguments.length; k++) CookCodex.mark(arguments[k]); };
     // The same act, glossed twice: [practical reason, symbolic order]
+    const THINK = [
+      ['The taro will not weed itself.', 'The season’s work, as always.'],
+      ['Who are these men? Watch what they do with their hands.', 'Is this the one the chants spoke of? Wait for a sign.'],
+      ['A hog for a spike of iron. That is a bargain.', 'Give to him, and the land is given back more.'],
+      ['Bring him a pig and ask nothing. He will remember us.', 'Hoʻokupu: lay the first of everything before Lono.'],
+      ['Stay near him. Something may come of it.', 'Walk behind the god as his people.'],
+      ['Nobody is watching that iron. It is only lying there.', 'What Lono brings belongs to the land. Take a share.'],
+      ['We have little left ourselves. Close the houses.', 'It is kapu. Stay away from them.'],
+      ['Look at them, fat on our pigs. Let them hear it.', 'He is out of his season. Tell him so.'],
+      ['Enough. Stop them, now.', 'For the chief, and for Kū: strike.'],
+      ['To the chief. Bring stones and spears.', 'Stand with the aliʻi. This is Kū’s time.'],
+      ['Get away from here.', 'The kapu is broken. Run from what follows.'],
+      ['Keep the prayers going; people are frightened.', 'O Lono, here is your food, your pig, your red fish.'],
+      ['The chief is near. Get down before you are seen standing.', 'The sacred one passes. Face to the ground.'],
+      ['Carry it down to their camp: it keeps the peace.', 'Feed the god’s people. It is Lono’s tribute.'],
+      ['Keep the crowd back from the landing.', 'Set the wands. This ground is the god’s.'],
+      ['Tell them what kind of men these are.', 'Tell them: he has come from Kahiki, as it was said.'],
+      ['Talk first. There is still something to bargain with.', 'Bring him back inside the peace of the Makahiki.'],
+      ['He has iron. Have him make me a dagger from it.', 'Iron with a chief’s shape carries a chief’s mana.'],
+      ['Let them count our spears.', 'Show the feathers. Show whose land this is.'],
+      ['Boxing on the flat ground! Come and see.', 'The games of the Makahiki, under Lono’s banner.'],
+    ];
+    const TRADES = ['fisherman', 'taro planter', 'kapa beater', 'canoe builder', 'salt maker', 'bird catcher', 'net maker', 'pig keeper'];
+    function whoIs(ag) {
+      const site = ag.site;
+      if (ag.role === R_KING) return site.principal ? 'Kalaniʻōpuʻu' : 'The ruling chief';
+      if (ag.role === R_PRIEST) return site.principal ? (ag.idx % 2 ? 'Keliʻikea' : 'Koah') : 'A priest of Lono';
+      if (ag.role === R_CHIEF) return site.principal ? (ag.idx % 2 ? 'Palea' : 'Kanaʻina') : 'A chief of ' + site.name;
+      if (ag.role === R_WARRIOR) return 'A koa of the chief’s guard';
+      if (ag.role === R_SEAMAN) return 'A seaman of the Resolution';
+      return 'A ' + TRADES[(ag.idx * 7 + site.id * 3) % TRADES.length] + ' of ' + site.name;
+    }
     const ACT_GLOSS = [
       ['works the taro and the nets', 'keeps the ordinary round'],
       ['sizes up the strangers', 'waits for a sign'],
@@ -17899,7 +17991,7 @@ ${CookTerrain.GLSL}
       fallen: false,
       fallenSite: null,
       tally: { p: 0.0001, s: 0.0001 },
-      focus: null,        // agent under the cursor / nearest to Cook
+      focus: null, sel: null, bubs: [], xch: null, ledger: { iron: 0, hogs: 0, loads: 0, daggers: 0 },        // agent under the cursor / nearest to Cook
       ctx: null,          // contextual engage action
       rite: null,
       hostage: null,      // { site, king, sitting }
@@ -18163,35 +18255,90 @@ ${CookTerrain.GLSL}
         if (dSite > 620) continue;
         let killed = 0;
         const blast = fromShip ? 34 : 24;
+        const bodies = [];
         for (let i = 0; i < site.agents.length; i++) {
           const ag = site.agents[i];
-          if (!ag.alive) continue;
-          const d = Math.hypot(ag.x - ix, ag.y - iy);
-          if (d < blast && !ag.hidden) {
-            ag.alive = false; killed++; site.dead++;
+          if (!ag.alive || ag.hidden) continue;
+          if (Math.hypot(ag.x - ix, ag.y - iy) < blast) {
+            ag.alive = false; killed++; site.dead++; bodies.push(ag);
+            if (F.sel === ag) F.sel = null;
             if (ag.role === R_KING || ag.role === R_CHIEF) { site.tension = clamp01(site.tension + 0.3); }
             if (F.hostage && F.hostage.king === ag) endHostage(false);
-          } else if (d < 420) {
-            ag.fear = Math.max(ag.fear, 1 - d / 420);
-            ag.think = Math.min(ag.think, 0.2 + Math.random() * 0.4);
           }
         }
         if (dSite > 460 && killed === 0) continue;
-        site.violence = 1;
         const awe = L * site.mana > 0.32 && killed === 0;
+        // muskets that hurt no one are soon only noise; one death and they are never noise again
+        if (killed > 0) { site.harmless = 0; site.sawKill = true; } else site.harmless = (site.harmless || 0) + 1;
+        const habit = killed > 0 ? 1 : 1 / (1 + 0.6 * (site.harmless - 1));
+        const jeering = killed === 0 && !awe && site.harmless >= 3 && !site.sawKill;
+        let nFlee = 0, nRally = 0, nDown = 0, nJeer = 0, heard = 0;
+        for (let i = 0; i < site.agents.length; i++) {
+          const ag = site.agents[i];
+          if (!ag.alive || ag.hidden) continue;
+          const d = Math.hypot(ag.x - ix, ag.y - iy);
+          if (d > 460) continue;
+          heard++;
+          const w = 1 - d / 460, isHost = F.hostage && F.hostage.king === ag;
+          ag.fear = Math.max(ag.fear, w * habit * (killed > 0 ? 1 : 0.7));
+          ag.flinch = (0.35 + 0.6 * w) * habit;
+          ag.think = 0.5 + Math.random() * 0.5;
+          if (isHost) { remember(ag, 'Guns, close by, while they hold me.', 'Thunder over the chief’s head.'); continue; }
+          const delay = d / 900 + Math.random() * 0.25;
+          if (killed > 0) {
+            const body = bodies[(Math.random() * bodies.length) | 0];
+            if (ag.role === R_COMMONER && site.hostage && ag.c >= 0.55 && Math.random() < 0.5) { reactTo(ag, A_TAUNT, 2.5, delay, 'Stones! Drive them back to their boat.', 'They hold the chief and spill our blood. Stone them.'); nRally++; }
+            else if (ag.role === R_COMMONER && (ag.c < 0.62 || Math.random() < 0.5)) { reactTo(ag, A_FLEE, 5 + Math.random() * 3, delay, 'They kill from far off. Run!', 'Death, and no blow struck. Run!'); nFlee++; }
+            else if (ag.role === R_COMMONER || (ag.role === R_PRIEST && Math.hypot(body.x - ag.x, body.y - ag.y) < 150)) { reactTo(ag, A_CHANT, 6, delay, 'He is down. Get him away from them.', 'Wail for him. His bones must not be theirs.'); ag.mournOf = body; ag.mournT = 9; }
+            else if (ag.role === R_PRIEST) reactTo(ag, A_CHANT, 5, delay, 'A man of ours is dead. This cannot be mended with pigs.', 'Blood on kapu ground. The god’s peace is broken.');
+            else if ((site.hostage || site.tension > 0.8) && Math.random() < 0.65) { reactTo(ag, A_STRIKE, 2.2, delay, 'They have fired. Rush them before they can load again!', 'Blood for blood, now, while the thunder is spent.'); nRally++; }
+            else { reactTo(ag, A_MUSTER, 1.8, delay, 'To the chief. Stones, spears, mats against the shot.', 'Our blood is on the sand. Kū wants an answer.'); nRally++; }
+          } else if (awe) {
+            if (ag.s > 0.42 || w > 0.7) { reactTo(ag, A_PROSTRATE, 3 + Math.random() * 2, delay, 'Thunder out of a clear sky. Get down!', 'Lono’s thunder. Face to the ground.'); nDown++; }
+            else reactTo(ag, A_WATCH, 2.5, delay, 'What was that? Keep back and look.', 'A sign. Which way does it point?');
+          } else if (jeering && (ag.role === R_WARRIOR || ag.o < 0.45)) { reactTo(ag, A_TAUNT, 4, delay, 'Noise and smoke. It hurts no one.', 'The thunder is empty. This is no god.'); nJeer++; }
+          else if (ag.fear > 0.5 && ag.role === R_COMMONER && ag.c < 0.5) { reactTo(ag, A_FLEE, 2.5 + Math.random() * 2, delay, 'Too close. Get back.', 'Thunder out of season. Away from it.'); nFlee++; }
+          else reactTo(ag, A_WATCH, 2.2, delay, 'They are angry about something. Watch their hands.', 'Thunder out of season. What does he want?');
+        }
+        site.violence = 1;
         // Bifurcation: in season, with mana, thunder confirms the god. Otherwise these are men who kill.
         impulse(site, ix, iy, 460, awe ? 0.12 : -0.14, 0.1 + 0.22 * killed, -0.28);
-        site.tension = clamp01(site.tension + (awe ? 0.03 : 0.12) + 0.3 * killed);
-        site.mana = clamp01(site.mana + (awe ? 0.04 : -0.05) - 0.12 * killed);
+        site.tension = clamp01(site.tension + (awe ? 0.03 : 0.12 * habit) + 0.3 * killed);
+        site.mana = clamp01(site.mana + (awe ? 0.04 : -0.05 * habit) - 0.12 * killed);
+        if (heard > 0) Sound.crowd(killed > 0 ? 'cry' : (jeering ? 'shout' : 'gasp'), heard / 10);
+        if (killed > 0) { setTimeout(() => Sound.crowd('wail', 1), 900); mark('act:flee', 'act:muster', 'act:chant'); }
         if (killed > 0) {
           F.renown -= 0.15;
-          say(ix, iy - 20, killed + ' islander' + (killed > 1 ? 's' : '') + ' shot dead at ' + site.name + '. The crowd does not scatter.',
-              'Blood on the shore of ' + site.name + '. The stranger’s mana is the mana of a killer.', '#ffb0a0', true);
+          say(ix, iy - 20, killed + ' islander' + (killed > 1 ? 's' : '') + ' shot dead at ' + site.name + '. ' + (nFlee ? nFlee + ' run for the houses; ' : '') + (nRally ? nRally + ' close up round their chief.' : 'the rest stand over the dead.'),
+              'Blood on the shore of ' + site.name + '. The women wail; the men go to their chief. The stranger’s mana is a killer’s mana.', '#ffb0a0', true);
         } else if (site.present > 0.3) {
-          if (awe) say(ix, iy - 20, 'The guns are fired for show. The beach falls silent.', 'Thunder from the god’s own ship. Lono is heard.', null);
-          else say(ix, iy - 20, 'Warning shots. People take cover, and take note.', 'The stranger makes thunder out of season.', null);
+          if (awe) say(ix, iy - 20, 'The guns are fired for show. ' + (nDown ? nDown + ' people drop to the ground; ' : '') + 'the beach falls silent.', 'Thunder from the god’s own ship. ' + (nDown ? nDown + ' faces go to the earth.' : 'Lono is heard.'), null, true);
+          else if (jeering) say(ix, iy - 20, 'Warning shots again. Nobody has been hurt by them yet, and ' + (nJeer || 'some') + ' now jeer at the noise.', 'The thunder has struck no one. It is laughed at.', null, true);
+          else say(ix, iy - 20, 'Warning shots. ' + (nFlee ? nFlee + ' back away; ' : '') + 'the rest stop and stare.', 'The stranger makes thunder out of season. The shore goes still.', null, true);
         }
       }
+    }
+
+    // a reaction is an act taken at once and held, before deliberation resumes
+    function reactTo(ag, act, hold, delay, p, sTxt) {
+      if (ROLE_W[ag.role][act] <= 0) act = A_WATCH;
+      ag.act = act; ag.busy = hold; ag.hold = hold; ag.carrying = 0;
+      if (act === A_PROSTRATE) ag.prostrate = 1;
+      bubble(ag, p, sTxt, delay);
+      remember(ag, p, sTxt);
+    }
+    function witness(site, p, sTxt) { if (site) for (let i = 0; i < site.agents.length; i++) if (site.agents[i].alive) remember(site.agents[i], p, sTxt); }
+    function remember(ag, p, sTxt) {
+      if (!ag.mem) ag.mem = [];
+      if (ag.mem.length && ag.mem[ag.mem.length - 1].p === p) return;
+      ag.mem.push({ day: F.day, p, s: sTxt });
+      if (ag.mem.length > 5) ag.mem.shift();
+    }
+    function bubble(ag, p, sTxt, delay) {
+      if (!delay && ag !== F.sel && F.bubs.some(b => b.p === p && b.t > 0.8)) return; // one voice per thought is enough
+      for (let i = F.bubs.length - 1; i >= 0; i--) if (F.bubs[i].ag === ag) F.bubs.splice(i, 1);
+      F.bubs.push({ ag, p, s: sTxt, t: 3.6 + (delay || 0), d: delay || 0 });
+      if (F.bubs.length > 14) F.bubs.shift();
     }
 
     function endHostage(aboard) {
@@ -18210,6 +18357,17 @@ ${CookTerrain.GLSL}
       }
     }
 
+    // what two spikes buy today: fewer hogs as the district is eaten down and iron becomes common
+    function barterTerms(site) {
+      const got = 5 * site.goods * (0.6 + 0.4 * (1 - site.tension));
+      const glut = Math.min(1, site.iron / 60);
+      const hogs = got * (1 - 0.5 * glut) >= 3.1 ? 2 : (got * (1 - 0.5 * glut) >= 1.5 ? 1 : 0);
+      const loads = got >= 2.2 ? 2 : 1;
+      const text = hogs ? (hogs === 2 ? 'two hogs' : 'a hog') + ' and ' + (loads === 2 ? 'two loads of taro' : 'a load of taro') : (loads === 2 ? 'two loads of taro and yams (hogs are dear now)' : 'a few yams (the district is eaten thin)');
+      return { got, hogs, loads, text };
+    }
+    function exchangeShown(ax, ay, give, get) { F.xch = { x: ax, y: ay, give, get, t: 4.2 }; }
+
     // ---------------------------------------------------------------- Cook's one contextual verb
     function computeContext() {
       F.ctx = null;
@@ -18225,7 +18383,7 @@ ${CookTerrain.GLSL}
         if (!ag.alive || ag.hidden) continue;
         const d = Math.hypot(ag.x - cx, ag.y - cy);
         if (ag.role === R_KING && d < 34) king = ag;
-        if (d < nd && (ag.act <= A_FOLLOW || ag.act === A_CHANT)) { nd = d; nearest = ag; }
+        if (d < nd && ag.carrying !== 2 && (ag.act <= A_FOLLOW || ag.act === A_CHANT)) { nd = d; nearest = ag; }
       }
       if (king) {
         if (site.boatTaken || site.tension > 0.5) F.ctx = { kind: 'seize', agent: king, label: ['Take the king hostage for the cutter', 'Lay hands on the aliʻi nui'] };
@@ -18242,8 +18400,9 @@ ${CookTerrain.GLSL}
         F.ctx = { kind: 'dagger', agent: dm, label: ['Have the armourer make him daggers', 'Give the chief iron that carries mana'] };
         return;
       }
-      if (nearest && F.stores.iron >= 2) {
-        F.ctx = { kind: 'barter', agent: nearest, label: ['Barter iron for hogs and taro', 'Give iron, receive the land’s gifts'] };
+      if (nearest && F.stores.iron >= 2 && site.violence < 0.3 && site.tension < 0.75) {
+        const tm = barterTerms(site);
+        F.ctx = { kind: 'barter', agent: nearest, terms: tm, label: ['Barter 2 spikes for ' + tm.text, 'Give 2 iron; the land gives ' + tm.text] };
       }
     }
 
@@ -18254,20 +18413,27 @@ ${CookTerrain.GLSL}
       if (!cx) return;
       const site = F.near, L = season(F.day);
       if (cx.kind === 'barter') {
-        const got = 5 * site.goods * (0.6 + 0.4 * (1 - site.tension));
+        const tm = cx.terms || barterTerms(site), Lg = F.ledger;
         F.stores.iron = Math.max(0, F.stores.iron - 2);
-        F.stores.provisions = Math.min(100, F.stores.provisions + got);
+        F.stores.provisions = Math.min(100, F.stores.provisions + tm.got);
         site.goods = clamp01(site.goods - 0.03); site.iron += 2;
         site.tension = clamp01(site.tension - 0.01);
-        cx.agent.s = clamp01(cx.agent.s - 0.06); cx.agent.carrying = 1; cx.agent.act = A_LABOR; cx.agent.busy = 6;
+        Lg.iron += 2; Lg.hogs += tm.hogs; Lg.loads += tm.loads;
+        cx.agent.s = clamp01(cx.agent.s - 0.06); cx.agent.carrying = 2; cx.agent.act = A_LABOR; cx.agent.busy = 6; cx.agent.hold = 5; cx.agent.tx = cx.agent.hx; cx.agent.ty = cx.agent.hy;
+        remember(cx.agent, 'Sold ' + tm.text + ' to their chief for two iron spikes.', 'Gave ' + tm.text + '; the stranger gave iron back.');
+        bubble(cx.agent, 'Two spikes! An adze and a fishhook out of these.', 'His iron, in my hand.', 0);
+        for (let i = 0; i < F.seamen.length; i++) if (!F.seamen[i].carrying) { F.seamen[i].carrying = tm.hogs ? 2 : 3; F.seamen[i].loadT = 12; break; }
+        exchangeShown((ShoreParty.x + cx.agent.x) * 0.5, (ShoreParty.y + cx.agent.y) * 0.5, '2 spikes', tm.text);
         impulse(site, ShoreParty.x, ShoreParty.y, 80, -0.03, -0.02, 0.01); // exchange makes the meeting a market
         Sound.clank(); mark('act:trade', 'mech:stores');
-        say(ShoreParty.x, ShoreParty.y - 24, 'Two spikes for a hog. Provisions ' + Math.round(F.stores.provisions) + '.',
-            'Iron passes to the land. The land feeds the ship.', null);
+        say(ShoreParty.x, ShoreParty.y - 24, 'Two spikes for ' + tm.text + '. Bought so far: ' + Lg.hogs + ' hogs and ' + Lg.loads + ' loads for ' + Lg.iron + ' spikes.',
+            'Iron passes to the land; ' + tm.text + ' pass to the ship. ' + Lg.iron + ' pieces of iron now lie ashore.', null, true);
       } else if (cx.kind === 'dagger') {
         F.stores.iron = Math.max(0, F.stores.iron - 4); site.iron += 4; site.daggers++; site.demandBy = null;
         site.tension = clamp01(site.tension - 0.08); site.mana = clamp01(site.mana - 0.01);
-        cx.agent.act = A_WATCH; cx.agent.busy = 8; cx.agent.s = clamp01(cx.agent.s - 0.04);
+        cx.agent.act = A_WATCH; cx.agent.busy = 8; cx.agent.s = clamp01(cx.agent.s - 0.04); cx.agent.carrying = 2; F.ledger.daggers++; F.ledger.iron += 4;
+        remember(cx.agent, 'Their armourer made me a dagger of their iron.', 'I carry the stranger’s iron in a chief’s shape.');
+        exchangeShown((ShoreParty.x + cx.agent.x) * 0.5, (ShoreParty.y + cx.agent.y) * 0.5, '4 spikes', 'an iron dagger, and his goodwill');
         Sound.clank(); mark('act:demand', 'mech:tech');
         say(ShoreParty.x, ShoreParty.y - 24, 'The armourer beats ship’s iron into daggers two feet long. The chiefs are delighted. Iron ' + Math.round(F.stores.iron) + '.',
             'The stranger’s iron is given a chief’s shape. It will be carried at the next meeting on this shore.', '#ffe9a8', true);
@@ -18285,7 +18451,7 @@ ${CookTerrain.GLSL}
         say(ShoreParty.x, ShoreParty.y - 24, 'The priests lead the captain up to the platform. Stand, and be fed.',
             'Hold still. The kahuna chants, and wraps the stranger in red tapa.', '#ffd0dc', true);
       } else if (cx.kind === 'seize') {
-        F.hostage = { site, king: cx.agent, sitting: 0, t: 0 }; mark('inc:hostage');
+        F.hostage = { site, king: cx.agent, sitting: 0, t: 0 }; mark('inc:hostage'); witness(site, 'Their chief took our king by the hand to lead him to the boat.', 'The stranger laid hands on the sacred chief.');
         site.hostage = true;
         site.tension = clamp01(site.tension + 0.15);
         for (let i = 0; i < site.agents.length; i++) site.agents[i].think = Math.random() * 0.8;
@@ -18305,6 +18471,20 @@ ${CookTerrain.GLSL}
       if (F.intro > 0) F.intro -= rawDt;
       F.lensT += ((F.lens ? 1 : 0) - F.lensT) * Math.min(1, rawDt * 6);
       if (F.toastCd > 0) F.toastCd -= rawDt;
+      for (let i = F.bubs.length - 1; i >= 0; i--) { F.bubs[i].t -= rawDt; if (F.bubs[i].t <= 0 || !F.bubs[i].ag.alive) F.bubs.splice(i, 1); }
+      if (F.xch) { F.xch.t -= rawDt; if (F.xch.t <= 0) F.xch = null; }
+      if (F.sel && (!F.sel.alive || F.sel.hidden)) F.sel = null;
+      crowdAcc += rawDt;
+      if (crowdAcc > 0.4) {
+        crowdAcc = 0;
+        const st = F.near, lx = ShoreParty.active ? ShoreParty.x : Player.x, ly = ShoreParty.active ? ShoreParty.y : Player.y;
+        let n = 0, loud = 0;
+        if (st && !F.fallen) for (let i = 0; i < st.agents.length; i++) { const a = st.agents[i]; if (!a.alive || a.hidden) continue; const d = Math.hypot(a.x - lx, a.y - ly); if (d < 260) { n += 1 - d / 260; if (a.act === A_REVEL || a.act === A_CHANT || a.act === A_TAUNT) loud++; } }
+        Sound.setCrowd(Math.min(1, n / 12) * (ShoreParty.active ? 1 : 0.45), st ? st.tension : 0);
+        if (st && loud >= 3 && n > 2 && Math.random() < 0.6) Sound.tribalDrumHit(0.25 + Math.min(0.5, loud * 0.05), 0.9 + Math.random() * 0.25, st.hx, st.hy);
+        if (st && loud >= 5 && Math.random() < 0.12) Sound.crowd(st.tension > 0.5 ? 'shout' : 'cheer', 0.7);
+      }
+      mindAcc += rawDt; if (mindAcc > 0.3) { mindAcc = 0; renderMind(); }
       F.scanCd -= rawDt;
       if (F.scanCd <= 0) { F.scanCd = 2.5; scanForSites(); }
       if (F.fallen) { syncPuck(rawDt); return; }
@@ -18353,7 +18533,7 @@ incidents(prevDay, L);
       const px = ShoreParty.active ? ShoreParty.x : Player.x, py = (ShoreParty.active ? ShoreParty.y : Player.y) - 40;
       if (!I.flotilla) { I.flotilla = true; mark('inc:flotilla', 'mech:geo', 'mech:priors', 'mech:vectors', 'mech:agents'); }
       if (!I.koah && Player.anchored && nap.present > 0.4) {
-        I.koah = true; I.campDay = d; mark('inc:koah', 'act:enforce');
+        I.koah = true; I.campDay = d; witness(nap, 'Palea cleared their decks; old Koah gave their chief a pig and red cloth.', 'Koah wrapped the stranger in red kapa and offered the pig, as to an image.'); mark('inc:koah', 'act:enforce');
         say(px, py, 'Anchored. The chief Palea comes aboard and clears the decks of visitors with a word; a small old priest, Koah, presents a pig and a red cloth.',
             'Palea sets a kapu on the ship and the canoes fall back. Koah wraps the stranger in red cloth and gives him the offering pig, as an image is given it.', '#ffe9a8', true);
       }
@@ -18369,13 +18549,13 @@ incidents(prevDay, L);
         say(px, py, 'No canoes this morning, and no provisions. The bay is under a taboo: the king is expected from Maui.', 'Kapu on the bay. Kalaniʻōpuʻu is coming home from the war on Maui.', '#ffe9a8', true);
       }
       if (crossed(8.3)) {
-        nap.kingVisit = 26; nap.kapu = 0; kaa.kapu = 0; mark('inc:king', 'act:display', 'act:prostrate');
+        nap.kingVisit = 26; nap.kapu = 0; kaa.kapu = 0; witness(nap, 'The king came home from Maui and went out to the ships in three great canoes.', 'Kalaniʻōpuʻu went to meet Lono with the feathered gods.'); mark('inc:king', 'act:display', 'act:prostrate');
         for (let i = 0; i < nap.agents.length; i++) nap.agents[i].think = Math.random();
         say(px, py, 'Three great canoes: the king in a feather cloak and helmet with his chiefs; priests with huge wicker heads set with dog’s teeth; hogs and vegetables.',
             'Kalaniʻōpuʻu comes in state with the feathered gods, Kūkāʻilimoku among them. The king of Kū’s people goes to meet Lono.', '#ffe9a8', true);
       }
       if (crossed(9.6)) {
-        I.cloak = true; nap.mana = clamp01(nap.mana + 0.06); F.stores.provisions = Math.min(100, F.stores.provisions + 8); mark('inc:cloak', 'mech:learn');
+        I.cloak = true; witness(nap, 'The king gave their chief his own feather cloak and helmet.', 'The king dressed Lono in a chief’s feathers and exchanged names with him.'); nap.mana = clamp01(nap.mana + 0.06); F.stores.provisions = Math.min(100, F.stores.provisions + 8); mark('inc:cloak', 'mech:learn');
         say(px, py, 'The king comes aboard unasked, throws his own cloak over the captain’s shoulders, sets a feather helmet on his head and lays five or six more cloaks at his feet.', 'The king dresses Lono in a chief’s feathers and exchanges names with him.', '#ffe9a8', true);
       }
       if (crossed(11) && L > 0.5 && nap.tension < 0.4) {
@@ -18389,7 +18569,7 @@ incidents(prevDay, L);
         say(px, py, 'William Watman, seaman, dies of a paralytic stroke. At the king’s wish he is buried on the heiau; the priests add hogs and chants of their own.', 'One of Lono’s people dies. He is laid in the heiau, and the kahuna complete the strangers’ rite with their own.', '#ffe9a8', true);
       }
       if (crossed(15.2)) {
-        I.fence = true; F.stores.iron = Math.max(0, F.stores.iron - 2); nap.iron += 2; nap.dissonance = clamp01(nap.dissonance + 0.1); nap.tension = clamp01(nap.tension + 0.04);
+        I.fence = true; witness(nap, 'Their sailors carried off the heiau fence for firewood, for two hatchets.', 'The fence and the images of the god’s house went to the ship.'); F.stores.iron = Math.max(0, F.stores.iron - 2); nap.iron += 2; nap.dissonance = clamp01(nap.dissonance + 0.1); nap.tension = clamp01(nap.tension + 0.04);
         for (let i = 0; i < nap.agents.length; i++) { const a = nap.agents[i]; if (a.role === R_COMMONER) a.s = clamp01(a.s + 0.04); }
         mark('inc:fence', 'inc:hatchets', 'mech:officers', 'brit:forage');
         say(px, py, 'Lieutenant King offers two hatchets for the old paling round the heiau. The priest takes them without a word; the sailors carry off the fence, and the wooden images with it.',
@@ -18407,19 +18587,19 @@ incidents(prevDay, L);
       }
       const late = F.returned ? d > F.returnDay + 0.9 : d > 21;
       if (late && !I.tongs && nap.present > 0.2) {
-        I.tongs = true; I.tongsDay = d; nap.stolen++; nap.tension = clamp01(nap.tension + 0.14); kaa.tension = clamp01(kaa.tension + 0.08); F.stores.temper = clamp01(F.stores.temper + 0.2);
+        I.tongs = true; I.tongsDay = d; witness(nap, 'A sailor knocked Palea down with an oar over a pair of tongs.', 'A chief was struck by a common sailor, and lived to remember it.'); nap.stolen++; nap.tension = clamp01(nap.tension + 0.14); kaa.tension = clamp01(kaa.tension + 0.08); F.stores.temper = clamp01(F.stores.temper + 0.2);
         mark('inc:tongs', 'act:take', 'act:parley', 'mech:officers');
         say(px, py, 'The armourer’s tongs are snatched from the deck. Edgar and Vancouver give chase, seize Palea’s canoe, and knock the chief down with an oar. The crowd stones them, until Palea himself gets up and calls it off.',
             'Iron is taken from the ship that should not be here. A chief is struck by a sailor. Palea holds his people back, this once.', '#ffb0a0', true);
       }
       if (I.tongs && !I.cutter && d > I.tongsDay + 0.6 && nap.present > 0.2) {
-        I.cutter = true; nap.boatTaken = true; nap.tension = clamp01(nap.tension + 0.12); F.stores.temper = clamp01(F.stores.temper + 0.3);
+        I.cutter = true; nap.boatTaken = true; witness(nap, 'Their big boat was taken in the night for its nails.', 'The boat came to the land. It was broken for its iron.'); nap.tension = clamp01(nap.tension + 0.12); F.stores.temper = clamp01(F.stores.temper + 0.3);
         mark('inc:cutter', 'inc:blockade', 'act:take');
         say(px, py, 'The large cutter is gone from her mooring: taken in the night, for her nails. The bay is to be blockaded and the king brought aboard until she is returned. Land, and find him.',
             'The ship’s boat is taken to the land and broken up for its iron. The stranger closes the bay, as a chief sets a kapu.', '#ffb0a0', true);
       }
       if (F.hostage && !I.kalimu && F.hostage.t > 14) {
-        I.kalimu = true; const st = F.hostage.site; st.tension = clamp01(st.tension + 0.3); st.mana = clamp01(st.mana - 0.2); mark('inc:kalimu', 'mech:news');
+        I.kalimu = true; witness(F.hostage.site, 'Word came: their boats have shot the chief Kalimu dead across the bay.', 'They have killed a chief. It is war.'); const st = F.hostage.site; st.tension = clamp01(st.tension + 0.3); st.mana = clamp01(st.mana - 0.2); mark('inc:kalimu', 'mech:news');
         for (let i = 0; i < st.agents.length; i++) st.agents[i].think = Math.random() * 0.5;
         say(px, py, 'A man runs in shouting: the boats across the bay have fired on a canoe and killed the chief Kalimu. The women and children are sent away. The men put on their war mats.',
             '“It is war: the strangers have killed a chief.” The crowd arms. Stones and iron daggers appear.', '#ffb0a0', true);
@@ -18496,6 +18676,7 @@ incidents(prevDay, L);
         if (ag.role === R_KING && (site.kingAboard > 0)) continue;
         ag.fear = Math.max(0, ag.fear - dt * 0.12);
         ag.busy -= dt; ag.think -= dt; ag.hitCd -= dt;
+        if (ag.hold > 0) ag.hold -= dt; if (ag.flinch > 0) ag.flinch -= dt; if (ag.mournT > 0) ag.mournT -= dt;
         const dCook = Math.hypot(ag.x - cpx, ag.y - cpy);
         const near = cookHere ? clamp01(1 - (dCook - 30) / 240) : 0.35 * site.present;
 
@@ -18515,7 +18696,14 @@ incidents(prevDay, L);
           ag.s = clamp01(ag.s + (ts - ag.s) * 0.05 + (Math.random() - 0.5) * 0.05 * (1 - ag.o));
           ag.c = clamp01(ag.c + (tc - ag.c) * 0.05 + (Math.random() - 0.5) * 0.03);
           ag.o = clamp01(ag.o + (to - ag.o) * 0.06 + (Math.random() - 0.5) * 0.04);
-          if (!(F.hostage && F.hostage.king === ag)) decide(ag, site, near, modal);
+          if (ag.hold > 0) { /* still reacting */ }
+          else if (!(F.hostage && F.hostage.king === ag)) {
+            const was = ag.act;
+            decide(ag, site, near, modal);
+            if (ag.act !== was) {
+              if (ag === F.sel || (cookHere && dCook < 110 && Math.random() < 0.3)) bubble(ag, THINK[ag.act][0], THINK[ag.act][1], 0);
+            }
+          }
         }
         moveAgent(ag, site, dt, cpx, cpy, cookHere, dCook, i, L);
       }
@@ -18546,6 +18734,10 @@ incidents(prevDay, L);
         // led by the hand, or sitting down on the shore
         if (F.hostage.sitting > 0) { ag.tx = ag.x; ag.ty = ag.y; }
         else { ag.tx = ShoreParty.x - Math.cos(ShoreParty.facing) * 9; ag.ty = ShoreParty.y - Math.sin(ShoreParty.facing) * 9; speed = 30; arrive = 3; }
+      } else if (ag.mournT > 0 && ag.mournOf) {
+        // go to the fallen and kneel there
+        const a = ag.idx * 2.4; ag.tx = ag.mournOf.x + Math.cos(a) * 5; ag.ty = ag.mournOf.y + Math.sin(a) * 5; speed = 40; arrive = 3;
+        if (Math.hypot(ag.tx - ag.x, ag.ty - ag.y) < 4) ag.prostrate = 1;
       } else switch (ag.act) {
         case A_LABOR: {
           if (ag.busy <= 0 || Math.hypot(ag.tx - ag.hx, ag.ty - ag.hy) > 60) {
@@ -18700,7 +18892,10 @@ incidents(prevDay, L);
         st.provisions = Math.min(100, st.provisions + 3.2 * site.goods);
         site.goods = clamp01(site.goods - 0.014);
         ag.s = clamp01(ag.s - 0.05); ag.c = clamp01(ag.c - 0.02);
-        ag.carrying = 1; ag.act = A_LABOR; ag.busy = 6; ag.tx = ag.hx; ag.ty = ag.hy;
+        ag.carrying = 2; ag.act = A_LABOR; ag.busy = 6; ag.tx = ag.hx; ag.ty = ag.hy;
+        F.ledger.iron += 1; if (site.goods > 0.45) F.ledger.hogs += 1; else F.ledger.loads += 1;
+        remember(ag, 'Traded with their sailors: one spike.', 'Gave to the strangers; iron came back.');
+        if (Math.hypot(ag.x - ShoreParty.x, ag.y - ShoreParty.y) < 160) exchangeShown(ag.x, ag.y, '1 spike', site.goods > 0.45 ? 'a hog' : 'a load of taro');
       } else {
         st.provisions = Math.min(100, st.provisions + 0.8 * site.goods);
         site.goods = clamp01(site.goods - 0.004);
@@ -18842,7 +19037,7 @@ incidents(prevDay, L);
           const stp = Math.min(d, (threatened ? 54 : 24) * dt);
           sm.x += dx / d * stp; sm.y += dy / d * stp; sm.moving = 0.5;
           sm.face = turnAngleSmooth(sm.face, Math.atan2(dy, dx), dt * 6); sm.stride += dt * 8;
-        } else if (sm.leg === 1) sm.carrying = 1;
+        } else if (sm.leg === 1 && !sm.carrying) sm.carrying = 1;
         sm.o = clamp01(0.5 - st.temper * 0.4);
       }
       // marines do not always wait for the word of command
@@ -19002,9 +19197,12 @@ incidents(prevDay, L);
       else if (ag.role === R_CHIEF) { h.body = 'adult_m'; h.outfit = 'maloRed'; h.wear = FIG_WEAR.chief; }
       else if (ag.role === R_WARRIOR) { h.body = 'adult_m'; h.outfit = 'koa'; h.hold = ag.act === A_STRIKE ? 'club' : 'spear'; if (ag.act === A_MUSTER || ag.act === A_STRIKE) h.wear = FIG_WEAR.muster; }
       else { const f = (i % 5) < 2; h.body = f ? 'adult_f' : ((i % 7) === 3 ? 'elder' : 'adult_m'); h.outfit = f ? ((i % 3) ? 'pau' : 'pauRed') : 'malo'; }
-      if (ag.carrying) h.hold = (i % 3) === 0 ? 'taro' : 'hog';
+      if (ag.carrying === 2) h.hold = 'iron';
+      else if (ag.carrying || ag.act === A_TRADE) h.hold = ['hog', 'taro', 'hog', 'kapa', 'gourd'][i % 5];
       if (!ag.alive) { h.clip = 'idle-a'; h.lie = 1; h.dead = 1; h.rate = 0; h.hold = ''; return h; }
+      if (ag.mournT > 0 && ag.prostrate > 0.3) { h.clip = 'pray'; return h; }
       if (ag.prostrate > 0.3) { h.clip = 'kneel'; h.once = 1; return h; }
+      if (ag.flinch > 0.15) { h.clip = mv ? 'crouch-walk' : 'crouch-idle'; h.rate = 1.4; return h; }
       switch (ag.act) {
         case A_LABOR: h.clip = mv ? 'walk-relaxed' : LABOR_CLIPS[i % LABOR_CLIPS.length]; break;
         case A_WATCH: h.clip = mv ? 'walk-cautious' : ((i % 2) ? 'idle-foldarms' : 'idle-listening'); break;
@@ -19066,7 +19264,7 @@ incidents(prevDay, L);
       for (let i = 0; i < F.seamen.length; i++) {
         const sm = F.seamen[i];
         const z = Math.max(0, terrainElevation3D(sm.x, sm.y, elevS));
-        if (CookFigures.ready) CookFigures.hint = { id: 'sm' + i, body: 'adult_m', outfit: i % 2 ? 'seamanBlue' : 'seaman', variant: i, wear: FIG_WEAR.seaman, hold: sm.carrying === 1 ? 'cask' : '', clip: sm.moving > 0.1 ? (sm.carrying === 1 ? 'walk-carry' : 'walk') : 'idle-a', rate: sm.moving > 0.1 ? 1.1 : 1 };
+        if (CookFigures.ready) CookFigures.hint = { id: 'sm' + i, body: 'adult_m', outfit: i % 2 ? 'seamanBlue' : 'seaman', variant: i, wear: FIG_WEAR.seaman, hold: sm.carrying === 2 ? 'hog' : sm.carrying === 3 ? 'taro' : sm.carrying === 1 ? 'cask' : '', clip: sm.moving > 0.1 ? (sm.carrying === 1 ? 'walk-carry' : 'walk') : 'idle-a', rate: sm.moving > 0.1 ? 1.1 : 1 };
         human(sm.x, sm.y, z, sm.face, 0.88, sm.stride, sm.moving, false, false, 0, 0, 0.82, 0.84, 0.86, false, sm.carrying === 1);
       }
     }
@@ -19088,6 +19286,132 @@ incidents(prevDay, L);
           if (d2 < best) { best = d2; F.focus = ag; }
         }
       }
+    }
+
+    // ---------------------------------------------------------------- one person's mind, opened
+    let crowdAcc = 0, mindAcc = 0, mindEl = null, mindKey = '';
+    function pickAt(x, y, rad) {
+      let best = rad * rad, hit = null;
+      for (let si = 0; si < F.sites.length; si++) {
+        const site = F.sites[si];
+        if (site.present < 0.05 && !site.ashore) continue;
+        for (let i = 0; i < site.agents.length; i++) {
+          const ag = site.agents[i];
+          if (!ag.alive || ag.hidden) continue;
+          // the glyph over the head, or the body under it
+          projectScalar(ag.x, ag.y, Math.max(0, terrainElevation3D(ag.x, ag.y, 1)) + 2);
+          let d2 = (_px - x) * (_px - x) + (_py - y) * (_py - y);
+          if (ag._on) d2 = Math.min(d2, (ag._gx - x) * (ag._gx - x) + (ag._gy - y) * (ag._gy - y));
+          if (d2 < best) { best = d2; hit = ag; }
+        }
+      }
+      return hit;
+    }
+    function select(ag) {
+      F.sel = ag || null; mindKey = '';
+      if (ag) { mark('mech:agents'); Sound.bell(ag.s >= 0.5 ? 587.33 : 440); if (!F.bubs.some(b => b.ag === ag)) bubble(ag, THINK[ag.act][0], THINK[ag.act][1], 0); }
+      renderMind();
+    }
+    // I: step through the people nearest the captain (or the ship)
+    function inspect() {
+      const lx = ShoreParty.active ? ShoreParty.x : Player.x, ly = ShoreParty.active ? ShoreParty.y : Player.y, site = F.near;
+      if (!site) return;
+      const list = site.agents.filter(a => a.alive && !a.hidden).sort((a, b) => Math.hypot(a.x - lx, a.y - ly) - Math.hypot(b.x - lx, b.y - ly)).slice(0, 8);
+      if (!list.length) return;
+      select(list[(list.indexOf(F.sel) + 1) % list.length]);
+    }
+    // the same softmax the agent itself samples from, laid open
+    function mindOf(ag) {
+      const site = ag.site, cookHere = ShoreParty.active && site.ashore;
+      const dCook = Math.hypot(ag.x - ShoreParty.x, ag.y - ShoreParty.y);
+      const near = cookHere ? clamp01(1 - (dCook - 30) / 240) : 0.35 * site.present;
+      utilities(ag, site, near);
+      const w = ROLE_W[ag.role], beta = 2.2 + 4.6 * ag.o, rows = [];
+      let sum = 0;
+      for (let a = 0; a < N_ACT; a++) {
+        const es = ag.s * _us[a], ep = (1 - ag.s) * _up[a];
+        const pr = w[a] <= 0 ? 0 : Math.exp(beta * ((ep + es) * w[a] + ACT_BIAS[a]));
+        sum += pr; rows.push({ a, pr, sh: (Math.max(0, es) + Math.max(0, ep)) > 1e-4 ? Math.max(0, es) / (Math.max(0, es) + Math.max(0, ep)) : 0.5 });
+      }
+      for (let i = 0; i < rows.length; i++) rows[i].pr /= sum;
+      rows.sort((x, y) => y.pr - x.pr);
+      return { near, cookHere, dCook, rows, cues: cuesFor(ag, site, cookHere, dCook) };
+    }
+    // what this person has in front of them, each thing stated both ways
+    function cuesFor(ag, site, cookHere, dCook) {
+      const L = season(F.day), M = site.mana, T = site.tension, G = site.goods, D = site.dissonance, q = [];
+      const add = (w, p, sTxt) => q.push({ w, p, s: sTxt });
+      if (F.hostage && F.hostage.site === site) add(5, F.hostage.king === ag ? 'They have me by the hand and are walking me to their boat.' : 'They are walking our king to their boat by the hand.', F.hostage.king === ag ? 'Hands are laid on my body, which no one may touch.' : 'Hands are laid on the sacred body of the aliʻi nui.');
+      if (site.dead > 0) add(4 + site.dead * 0.2, site.dead + ' of ours ' + (site.dead > 1 ? 'lie' : 'lies') + ' shot dead on the sand.', 'The land’s blood is on the land. It asks an answer.');
+      if (site.violence > 0.25 && site.dead === 0) add(2.6, site.harmless >= 3 ? 'Their guns make noise and smoke and hurt nobody.' : 'Their sticks crack like thunder. Nobody knows yet what they do.', L * M > 0.32 ? 'Thunder from the god’s own people.' : 'Thunder out of season: a threat, or a trick.');
+      if (ag.fear > 0.3) add(2 + ag.fear, 'I am afraid of them.', 'I am afraid of what has been loosed here.');
+      if (site.kapu > 0) add(3, 'The bay is closed today; nobody goes near them.', 'The kapu is on. To break it is death.');
+      if (site.kingVisit > 0) add(3.2, 'The king is here with all his chiefs. Mind your place.', 'Kalaniʻōpuʻu comes in state, with the feathered god Kū.');
+      if (site.boatTaken) add(3.4, 'Their big boat was taken for its nails. They will want someone to pay.', 'The boat came to the land, and what comes to the land is the chief’s.');
+      if (F.inc.fence) add(1.6, 'They took the heiau fence for firewood and paid two hatchets for it.', 'The palings and the images of the god’s house were carried to the ship.');
+      if (site.present > 0.2) {
+        if (L > 0.5 && M > 0.45) add(2.2 * M, 'Strangers with iron in a season of plenty: there is a great deal to be had.', 'It is the Makahiki, and he came as Lono comes: by sea, round the island, under white kapa on a crosspiece.');
+        if (L < 0.45) add(2.4 * (1 - L), F.returned ? 'They left, and now they are back with a broken mast, wanting more food.' : 'They have stayed too long. Why do they not go?', F.returned ? 'Lono has come back when his season is over. That is not how it goes.' : 'Lono’s time is ending. It is Kū’s time now, and the king’s.');
+        if (F.stores.iron > 0.5 && site.iron < 40) add(1.5 * (1 - site.iron / 40), 'One spike is worth a hog. Adzes, fishhooks, daggers.', 'Iron is their mana made hard. To hold it is to hold some of it.');
+        if (site.iron >= 40) add(1.2, 'There is plenty of iron about now. A spike buys less.', 'Their iron is everywhere; it is ordinary now.');
+        if (cookHere && dCook < 120) add(2 + (dCook < 40 ? 1 : 0), 'Their chief is ashore, close enough to touch.', M * L > 0.5 ? 'The one they call Lono is walking among us.' : 'The stranger walks our ground as if it were his.');
+      }
+      if (G < 0.42) add(2.3 * (1 - G), 'The pigs are nearly gone. What do we eat when they leave?', 'The land has given its tribute. More than this is greed, not a god’s due.');
+      if (D > 0.3) add(2.5 * D, 'Nothing they do makes sense any more.', 'The signs no longer fit. If he is not Lono, what is he?');
+      if (T > 0.5) add(2.6 * T, 'People are angry. Stay close to your own.', 'The peace of the Makahiki is breaking.');
+      if (!q.length || site.present <= 0.2) add(0.5, 'An ordinary day: taro, nets, kapa.', 'The round of the season goes on.');
+      q.sort((a, b) => b.w - a.w);
+      return q.slice(0, 3);
+    }
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    function renderMind() {
+      if (!mindEl) return;
+      const ag = F.sel;
+      if (!ag || F.fallen) { if (mindEl.classList.contains('open')) mindEl.classList.remove('open'); mindKey = ''; return; }
+      const m = mindOf(ag), sym = ag.s >= 0.5, own = sym ? 1 : 0;
+      const bar = (v, a, b) => '<div class="mx"><span>' + a + '</span><i><b style="left:' + Math.round(v * 100) + '%"></b></i><span>' + b + '</span></div>';
+      let h = '<button type="button" class="mind-x" aria-label="Close">×</button>';
+      h += '<div class="mind-who">' + esc(whoIs(ag)) + '</div><div class="mind-role">' + ROLE_NAME[ag.role] + ' · ' + esc(ag.site.name) + ' · reads the shore ' + (sym ? 'as symbolic order' : 'as practical reason') + '</div>';
+      h += '<div class="mind-now ' + (sym ? 'sym' : 'pra') + '">“' + esc(THINK[ag.act][own]) + '”<small>' + (ag.hold > 0 ? 'reacting, not yet deliberating' : ACT_GLOSS[ag.act][own]) + '</small></div>';
+      h += bar(ag.s, 'practical', 'symbolic') + bar(ag.c, 'individual', 'collective') + bar(ag.o, 'entropic', 'ordered');
+      h += '<h5>What is in front of them</h5>';
+      for (const q of m.cues) h += '<div class="mind-cue"><div class="' + (sym ? 'sym' : 'pra') + '">' + esc(sym ? q.s : q.p) + '</div><em>' + (sym ? 'practically: ' : 'symbolically: ') + esc(sym ? q.p : q.s) + '</em></div>';
+      h += '<h5>What they may do next</h5>';
+      for (let i = 0; i < 4; i++) { const r = m.rows[i]; if (r.pr < 0.01) break; h += '<div class="mind-act' + (r.a === ag.act ? ' cur' : '') + '"><span>' + ACT_GLOSS[r.a][own] + '</span><i><b class="p" style="width:' + (r.pr * (1 - r.sh) * 100).toFixed(1) + '%"></b><b class="s" style="width:' + (r.pr * r.sh * 100).toFixed(1) + '%"></b></i><u>' + Math.round(r.pr * 100) + '%</u></div>'; }
+      h += '<div class="mind-note">Bars are the chances this person’s own model gives each act right now: teal from practical reasons, rose from symbolic ones. ' + (ag.c > 0.55 ? 'They also tend to do what those around them do.' : 'They mostly decide for themselves.') + '</div>';
+      if (ag.mem && ag.mem.length) { h += '<h5>What they remember</h5>'; for (let i = ag.mem.length - 1; i >= Math.max(0, ag.mem.length - 3); i--) h += '<div class="mind-mem">' + esc(sym ? ag.mem[i].s : ag.mem[i].p) + '</div>'; }
+      h += '<button type="button" class="mind-lens">Read the shore as they do</button>';
+      if (h !== mindKey) { mindKey = h; mindEl.innerHTML = h; }
+      mindEl.classList.add('open');
+    }
+    function initMind() {
+      const st = document.createElement('style');
+      st.textContent = '#mind{position:absolute;right:12px;bottom:52px;width:336px;max-width:calc(100vw - 24px);max-height:calc(100% - 120px);overflow:auto;z-index:14;display:none;padding:12px 14px 12px;border-radius:14px;background:rgba(7,20,34,.93);border:1px solid rgba(226,190,112,.45);color:#f2ead6;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.45)}#mind.open{display:block}#mind .mind-x{position:absolute;right:8px;top:6px;width:28px;height:28px;border:0;background:none;color:#f2ead6;font-size:20px;cursor:pointer}#mind .mind-who{font:600 16px Georgia,"Times New Roman",serif;padding-right:28px}#mind .mind-role{font-size:11px;opacity:.72;margin-bottom:8px}#mind .mind-now{font:italic 14px/1.35 Georgia,serif;padding:8px 10px;border-radius:9px;margin-bottom:9px;border-left:3px solid}#mind .mind-now small{display:block;font:11px -apple-system,sans-serif;opacity:.7;margin-top:3px;font-style:normal}#mind .pra{color:#cdf3f6;border-color:#34bece}#mind .sym{color:#ffd5df;border-color:#f0688a}#mind .mind-now.pra{background:rgba(52,190,206,.10)}#mind .mind-now.sym{background:rgba(240,104,138,.10)}#mind .mx{display:flex;align-items:center;gap:7px;font-size:10px;opacity:.85;margin:2px 0}#mind .mx span{width:58px}#mind .mx span:last-child{text-align:right}#mind .mx i{flex:1;height:3px;background:linear-gradient(90deg,#34bece,#f0688a);border-radius:2px;position:relative;opacity:.9}#mind .mx b{position:absolute;top:-4px;width:3px;height:11px;margin-left:-1px;background:#fff;border-radius:2px}#mind h5{margin:11px 0 5px;font:600 10px -apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#e2be70}#mind .mind-cue{margin-bottom:6px}#mind .mind-cue div{font-size:12.5px;border:0}#mind .mind-cue em{display:block;font-size:10.5px;opacity:.55}#mind .mind-act{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:11.5px}#mind .mind-act span{flex:0 0 46%}#mind .mind-act.cur span{font-weight:600;color:#ffe9a8}#mind .mind-act i{flex:1;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;display:flex}#mind .mind-act b.p{background:#34bece}#mind .mind-act b.s{background:#f0688a}#mind .mind-act u{width:30px;text-align:right;text-decoration:none;opacity:.8;font-variant-numeric:tabular-nums}#mind .mind-note{font-size:10px;opacity:.55;margin-top:4px}#mind .mind-mem{font-size:11.5px;opacity:.85;padding-left:9px;border-left:2px solid rgba(255,255,255,.18);margin:3px 0}#mind .mind-lens{margin-top:10px;width:100%;padding:8px;border-radius:9px;border:1px solid rgba(226,190,112,.5);background:rgba(226,190,112,.1);color:#f2ead6;font:600 12px -apple-system,sans-serif;cursor:pointer}@media (max-width:860px){#mind{left:8px;right:8px;top:98px;bottom:auto;width:auto;max-height:46%}}';
+      document.head.appendChild(st);
+      mindEl = document.createElement('div'); mindEl.id = 'mind'; mindEl.setAttribute('role', 'dialog'); mindEl.setAttribute('aria-label', 'One person’s reading of the shore');
+      stageWrap.appendChild(mindEl);
+      for (const ev of ['pointerdown', 'pointerup', 'click', 'wheel', 'touchstart']) mindEl.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+      mindEl.addEventListener('click', (e) => {
+        if (e.target.classList.contains('mind-x')) select(null);
+        else if (e.target.classList.contains('mind-lens') && F.sel) { const want = F.sel.s >= 0.5 ? 1 : 0; if (F.lens !== want) flip(); }
+      });
+      // click or tap a person to open their mind; click empty ground to close it
+      let dn = null;
+      stageWrap.addEventListener('pointerdown', (e) => {
+        if (!(e.button === 0 || e.pointerType === 'touch')) return;
+        dn = { x: e.clientX, y: e.clientY };
+        // a touch on a person is a question, never a shot
+        const r = stageWrap.getBoundingClientRect();
+        if (pickAt(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'touch' ? 34 : 24)) F.pickGuard = performance.now();
+      }, true);
+      window.addEventListener('pointerup', (e) => {
+        if (!dn || Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 9 || F.fallen) { dn = null; return; }
+        dn = null;
+        if (e.target && e.target.closest && e.target.closest('button, .naval-modal, #codex')) return;
+        const r = stageWrap.getBoundingClientRect();
+        const hit = pickAt(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'touch' ? 34 : 24);
+        if (hit) select(hit); else if (F.sel) select(null);
+      }, true);
     }
 
     function octant(s, c, o) { return (s >= 0.5 ? 'S' : 'P') + (c >= 0.5 ? 'C' : 'I') + (o >= 0.5 ? 'N' : 'E'); }
@@ -19245,13 +19569,63 @@ incidents(prevDay, L);
         c.beginPath(); c.arc(ag._gx, ag._gy, ag._gr + 4.5, 0, Math.PI * 2); c.stroke();
       }
 
+      // the selected person
+      if (F.sel && F.sel._on && !F.fallen) {
+        const a = F.sel, pulse = 1 + 0.12 * Math.sin(tNow * 5);
+        c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.6; c.setLineDash([4, 3]);
+        c.beginPath(); c.arc(a._gx, a._gy, (a._gr + 7) * pulse, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      }
+      // thoughts, each in the thinker's own reading of the world
+      let shown = 0;
+      for (let i = F.bubs.length - 1; i >= 0 && shown < 5 && !F.fallen; i--) {
+        const b = F.bubs[i], a = b.ag;
+        if (b.t > 3.6 || !a._on || !zoomed) continue;
+        const sym = a.s >= 0.5, txt = '“' + (sym ? b.s : b.p) + '”';
+        c.font = 'italic 11.5px Georgia, "Times New Roman", serif';
+        const maxW = Math.min(210, viewW - 30), words = txt.split(' '), lines = []; let ln = '';
+        for (let k = 0; k < words.length; k++) { const t = ln ? ln + ' ' + words[k] : words[k]; if (ln && c.measureText(t).width > maxW) { lines.push(ln); ln = words[k]; } else ln = t; }
+        if (ln) lines.push(ln);
+        let bw = 0; for (let k = 0; k < lines.length; k++) bw = Math.max(bw, c.measureText(lines[k]).width);
+        bw += 16; const bh = 10 + lines.length * 14;
+        const bx = Math.max(6, Math.min(viewW - bw - 6, a._gx - bw * 0.5)), by = Math.max(50, a._gy - a._gr - 16 - bh - shown * 3);
+        c.globalAlpha = clamp01(b.t / 0.5) * 0.95;
+        c.fillStyle = sym ? 'rgba(46,14,28,0.88)' : 'rgba(6,26,34,0.88)';
+        c.beginPath(); if (c.roundRect) c.roundRect(bx, by, bw, bh, 8); else c.rect(bx, by, bw, bh); c.fill();
+        c.strokeStyle = fluxColor(a.s, 0.85); c.lineWidth = 1; c.stroke();
+        c.beginPath(); c.moveTo(a._gx - 4, by + bh); c.lineTo(a._gx, by + bh + 6); c.lineTo(a._gx + 4, by + bh); c.fill();
+        c.fillStyle = sym ? '#ffd5df' : '#cdf3f6'; c.textAlign = 'left';
+        for (let k = 0; k < lines.length; k++) c.fillText(lines[k], bx + 8, by + 15 + k * 14);
+        c.globalAlpha = 1; shown++;
+      }
+      // what changed hands
+      if (F.xch && !F.fallen) {
+        const x = F.xch;
+        projectScalar(x.x, x.y, Math.max(0, terrainElevation3D(x.x, x.y, 1)) + 9);
+        c.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const wA = c.measureText(x.give).width, wB = c.measureText(x.get).width, w = wA + wB + 78, h = 26;
+        const ex = Math.max(6, Math.min(viewW - w - 6, _px - w * 0.5)), ey = Math.max(54, Math.min(viewH - 190, _py - 30 - (4.2 - x.t) * 5));
+        c.globalAlpha = clamp01(x.t / 0.6);
+        c.fillStyle = 'rgba(8,20,32,0.9)'; c.beginPath(); if (c.roundRect) c.roundRect(ex, ey, w, h, 13); else c.rect(ex, ey, w, h); c.fill();
+        c.strokeStyle = 'rgba(226,190,112,0.8)'; c.lineWidth = 1; c.stroke();
+        // iron spike
+        c.fillStyle = '#aeb8c4'; c.beginPath(); c.moveTo(ex + 10, ey + 9); c.lineTo(ex + 14, ey + 9); c.lineTo(ex + 12.6, ey + 20); c.lineTo(ex + 11.4, ey + 20); c.closePath(); c.fill(); c.fillRect(ex + 8.5, ey + 7, 7, 2.4);
+        c.fillStyle = '#e8eef4'; c.textAlign = 'left'; c.fillText(x.give, ex + 21, ey + 17);
+        c.fillStyle = '#e2be70'; c.fillText('⇄', ex + 27 + wA, ey + 17);
+        // hog / produce
+        const gx = ex + 50 + wA;
+        c.fillStyle = '#b98a62'; c.beginPath(); c.ellipse(gx + 6, ey + 14, 7, 4.6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(gx + 13, ey + 13, 2.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#7fc46a'; c.beginPath(); c.ellipse(gx + 2, ey + 8, 3.4, 1.8, -0.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f2ead6'; c.fillText(x.get, gx + 20, ey + 17);
+        c.globalAlpha = 1;
+      }
+
       if (F.intro > 0) {
         c.globalAlpha = clamp01(F.intro / 1.5);
         c.font = 'italic 13px Georgia, "Times New Roman", serif';
         c.textAlign = 'center';
         const touch = viewW <= 860;
-        const tl = touch ? ['Tap the lens to flip between practical reason and symbolic order.', 'Ashore lands the boat. The prompt deals with whoever is near.']
-                         : ['Tab flips the lens between practical reason and symbolic order.  E lands.  Q deals with whoever is near.  K opens the model.'];
+        const tl = touch ? ['Tap the lens to flip between practical reason and symbolic order.', 'Ashore lands the boat. Tap a person to see into their mind.']
+                         : ['Tab flips the lens between practical reason and symbolic order.  E lands.  Q deals with whoever is near.  Click a person to see into their mind.'];
         for (let i = 0; i < tl.length; i++) {
           const ty = viewH - (touch ? 150 : 112) + i * 17;
           c.fillStyle = 'rgba(4,14,24,0.75)'; c.fillText(tl[i], viewW * 0.5 + 1, ty + 1, viewW - 30);
@@ -19301,6 +19675,7 @@ incidents(prevDay, L);
         F.mouseX = e.clientX - r.left; F.mouseY = e.clientY - r.top;
         setTimeout(() => { F.mouseX = -1; }, 2600);
       });
+      initMind();
       syncLensDom();
     }
 
@@ -19354,7 +19729,7 @@ incidents(prevDay, L);
     }
 
     return {
-      F, update, pushSprites, push3D, drawHud, onGunfire, onLanding, onEmbark, engage, flip, initDom, season,
+      F, update, pushSprites, push3D, drawHud, onGunfire, onLanding, onEmbark, engage, flip, initDom, season, inspect, select, mindOf,
       debug() { return F; }
     };
   })();
