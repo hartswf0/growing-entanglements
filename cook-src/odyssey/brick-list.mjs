@@ -1,0 +1,41 @@
+// Which cards from the Odyssey LEGO kit are baked into the game.
+const big = { budget: 5000, minPer: 26, studs: 4 };
+export const STATIC = [
+  ['horse',     'set.wooden-horse', { budget: 6000, dropCols: [72, 19, 15, 71] }], // the horse and its wheeled deck, without the plaza it is displayed on
+  ['gate',      'set.scaean-gate', big],
+  ['house',     'set.trojan-house', { budget: 6000 }],
+  ['street',    'set.trojan-street', big],
+  ['ship',      'set.sirens-galley', { seats: true, turn: 0, profile: true }],
+  ['galley',    'kit.kit-galley', { turn: 1, profile: true }],
+  ['sirensRock', 'set.sirens-rock', big],
+  ['cave',      'set.cyclops-cave', big],
+  ['circe',     'set.circes-house', big],
+  ['hall',      'set.great-hall', big],
+  ['palm',      'kit.kit-palm', { budget: 1400 }],
+  ['olive',     'kit.kit-olive'],
+  ['cypress',   'kit.kit-cypress', { budget: 1400 }],
+  ['pine',      'kit.kit-pine'],
+  ['pig',       'kit.prop-pig'],
+  ['ram',       'kit.prop-ram'],
+  ['giant',     'kit.prop-polyphemus'],
+  ['boulder',   'kit.kit-boulder'],
+  ['bush',      'kit.kit-bush', { budget: 900 }],
+  ['fire',      'kit.furniture-fire'],
+  ['moly',      'kit.prop-moly'],
+];
+export const FIGURES = [
+  ['odysseus',  'character.odysseus'],
+  ['helen',     'character.helen-at-the-horse'],
+  ['menelaus',  'character.menelaus'],
+  ['eurylochus','character.eurylochus'],
+  ['elpenor',   'character.elpenor'],
+  ['sailor',    'character.two-seized-sailors'],
+  ['circe',     'character.circe'],
+  ['penelope',  'character.penelope'],
+  ['telemachus','character.telemachus'],
+  ['antinous',  'character.antinous'],
+  ['eurymachus','character.eurymachus'],
+  ['amphinomus','character.amphinomus'],
+  ['athena',    'character.athena'],
+  ['eumaeus',   'character.eumaeus'],
+];

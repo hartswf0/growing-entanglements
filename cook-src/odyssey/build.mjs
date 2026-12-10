@@ -13,7 +13,11 @@ html = html.replace(/<title>[^<]*<\/title>/, '<title>Nostos · an open-world Ody
 html = html.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Nostos: an open-world Odyssey. Sail the wine-dark sea, land where you like, and play the episodes of the poem as missions.">');
 const first = html.indexOf('<script>\n(function() {');
 if (first < 0) throw new Error('engine script not found');
-html = html.slice(0, first) + '<script>window.ODYSSEY = true;</script>\n' + html.slice(first);
+// minifigs replace the skinned bodies, so their pack is left out; the baked LEGO kit goes in instead
+html = cut(html, '<!-- @@COOK-PAK-BEGIN -->', '<!-- @@COOK-PAK-END -->');
+const bricks = readFileSync(join(here, 'bricks.json'), 'utf8');
+const first2 = html.indexOf('<script>\n(function() {');
+html = html.slice(0, first2) + '<script>window.ODYSSEY = true; window.BRICKS = ' + bricks + ';</script>\n' + html.slice(first2);
 const end = html.lastIndexOf('</body>');
 html = html.slice(0, end) + '<script>\n' + layer + '\n</script>\n' + html.slice(end);
 writeFileSync(join(root, 'odyssey.html'), html);

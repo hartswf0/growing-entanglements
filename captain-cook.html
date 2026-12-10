@@ -10032,7 +10032,7 @@
 
     Weather.swellAmp += (Weather.targetSwell - Weather.swellAmp) * Math.min(1, dt * 0.7);
     Weather.rain += (Weather.targetRain - Weather.rain) * Math.min(1, dt * 0.6);
-    const targetDark = Weather.rain * 0.26 + nightTarget * 0.30;
+    const targetDark = Weather.rain * 0.26 + nightTarget * 0.30 + (Weather.forceDark || 0);
     Weather.stormDark += (targetDark - Weather.stormDark) * Math.min(1, dt * 0.8);
 
     const gCos = Math.cos(Weather.windAngle), gSin = Math.sin(Weather.windAngle);
@@ -13573,6 +13573,123 @@
     };
   }
 
+  // @@BRICKS-BEGIN  LEGO meshes baked from the Odyssey kit (cook-src/odyssey/bake-ldraw.mjs). Inert without window.BRICKS.
+  const Bricks = (function () {
+    const SRC = window.BRICKS || null;
+    const U = 1.96 * 1.75 / 96;            // engine units per LDraw unit: a minifig stands 1.75 m
+    const api = { ready: false, U, ids: {}, figs: {}, bb: {}, tris: 0 };
+    if (!SRC) return api;
+    const QS = U / (SRC.q || 4);
+    const ranges = [], buckets = [];
+    let total = 0, vao = null, instBuf = null;
+    function add(name, m) { api.ids[name] = ranges.length; api.bb[name] = m.bb; ranges.push({ first: total, count: m.n * 3, m }); buckets.push([]); total += m.n * 3; return ranges.length - 1; }
+    api.seats = {}; api.SHIP = 2.2;
+    for (const name in SRC.meshes) { add(name, SRC.meshes[name]); if (SRC.meshes[name].seats) api.seats[name] = SRC.meshes[name].seats; }
+    for (const name in SRC.figs) {
+      const f = SRC.figs[name], o = { piv: f.piv, body: add('#' + name, f.body) };
+      for (const g of ['legR', 'legL', 'armR', 'armL']) o[g] = f[g] ? add('#' + name + g, f[g]) : -1;
+      api.figs[name] = o;
+    }
+    api.tris = total / 3;
+    function bytes(str) { const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+    api.init = function (gl, meshInstBuf) {
+      const buf = new ArrayBuffer(total * 16), i16 = new Int16Array(buf), i8 = new Int8Array(buf), u8 = new Uint8Array(buf), pal = SRC.pal;
+      for (const r of ranges) {
+        const m = r.m, vb = bytes(m.v), ib = bytes(m.i), col = bytes(m.c);
+        const V = new Int16Array(vb.buffer, 0, vb.length >> 1), I = m.w ? new Uint32Array(ib.buffer, 0, ib.length >> 2) : new Uint16Array(ib.buffer, 0, ib.length >> 1);
+        for (let t = 0; t < m.n; t++) {
+          const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+          const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2];
+          let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const nl = Math.hypot(nx, ny, nz) || 1;
+          nx = Math.round(nx / nl * 127); ny = Math.round(ny / nl * 127); nz = Math.round(nz / nl * 127);
+          const pc = col[t] * 3;
+          for (let k = 0; k < 3; k++) {
+            const src = k === 0 ? a : k === 1 ? b : c, o = (r.first + t * 3 + k) * 16;
+            i16[o >> 1] = V[src]; i16[(o >> 1) + 1] = V[src + 1]; i16[(o >> 1) + 2] = V[src + 2];
+            i8[o + 8] = nx; i8[o + 9] = ny; i8[o + 10] = nz;
+            u8[o + 12] = pal[pc]; u8[o + 13] = pal[pc + 1]; u8[o + 14] = pal[pc + 2]; u8[o + 15] = 0;
+          }
+        }
+        r.m = null;
+      }
+      vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0); gl.vertexAttribDivisor(0, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.vertexAttribDivisor(1, 0);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.vertexAttribDivisor(2, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshInstBuf);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 48, 0); gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 48, 16); gl.vertexAttribDivisor(4, 1);
+      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 48, 32); gl.vertexAttribDivisor(5, 1);
+      gl.bindVertexArray(null);
+      instBuf = meshInstBuf; SRC.meshes = SRC.figs = null; api.ready = true;
+    };
+    // name or id, world position, scale (1 = minifig scale), yaw/pitch/roll, tint, alpha
+    function push(id, x, y, z, scale, yaw, pitch, roll, r, g, b, alpha) {
+      if (typeof id === 'string') id = api.ids[id];
+      if (id === undefined || id < 0) return;
+      const s = scale * QS;
+      buckets[id].push(x, y, z, s, yaw, pitch || 0, roll || 0, s, r === undefined ? 1 : r, g === undefined ? 1 : g, b === undefined ? 1 : b, alpha === undefined ? 1 : alpha);
+    }
+    api.push = push;
+    api.draw = function (gl, locs, instData, maxInst) {
+      if (!api.ready) return;
+      gl.bindVertexArray(vao); gl.uniform1f(locs.uBrick, 1); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+      for (let k = 0; k < buckets.length; k++) {
+        const bk = buckets[k], n = Math.min(maxInst, (bk.length / 12) | 0);
+        if (n <= 0) continue;
+        for (let f = 0; f < n * 12; f++) instData[f] = bk[f];
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, instData.subarray(0, n * 12));
+        gl.drawArraysInstanced(gl.TRIANGLES, ranges[k].first, ranges[k].count, n);
+        bk.length = 0;
+      }
+      gl.uniform1f(locs.uBrick, 0);
+    };
+    api.clear = function () { for (let k = 0; k < buckets.length; k++) buckets[k].length = 0; };
+    // A minifig: rigid body, legs swinging at the hips, arms at the shoulders. h is the figure hint (mf, clip, lie ...).
+    const UP = { victory: 1, 'dance-arm-pump': 1, clapping: 1, greeting: 1, angry: 1, hammering: 1, singing: 1, 'dance-simple': 1, reject: 1 };
+    const BOW = { push: 1, 'rope-pull': 1, kneel: 1, pray: 1, 'crouch-idle': 1, 'crouch-walk': 1, 'tired-hunched': 1, 'pick-up': 1, 'shovel-dig': 1 };
+    api.human = function (x, y, z, yaw, scale, stride, move, aim, h, alpha, t) {
+      const f = api.figs[(h && h.mf) || 'sailor'] || api.figs.sailor; if (!f) return false;
+      const clip = (h && h.clip) || '';
+      let P = 0, legA = 0, legB = 0, armR = 0, armL = 0, drop = 0;
+      const sw = Math.sin(stride) * Math.min(1, move * 1.6) * (clip === 'sprint' || clip === 'jog' ? 0.95 : 0.62);
+      legA = sw; legB = -sw; armR = -sw * 0.7; armL = sw * 0.7;
+      if (h && h.lie) { P = -1.5; legA = legB = 0; armR = armL = -0.4; drop = 0.35; }
+      else if (clip === 'row') { const w = Math.sin(t * 3.1); legA = legB = -1.5; armR = armL = -1.15 + w * 0.4; P = w * 0.13; }
+      else if (clip.indexOf('sitting') === 0) { legA = legB = -1.5; drop = h.seat ? 0 : -0.9; }
+      else if (BOW[clip]) { P = clip === 'kneel' || clip === 'pray' ? 0.95 : 0.5; armR = armL = -1.2 + (move > 0.1 ? sw * 0.3 : 0); if (move < 0.1) { legA = legB = -P; } }
+      else if (UP[clip] && move < 0.2) { const w = Math.sin(t * (clip === 'hammering' || clip === 'angry' ? 11 : 6) + x * 0.3); armR = -2.5 + w * 0.5; armL = clip === 'greeting' || clip === 'hammering' || clip === 'reject' ? 0 : -2.5 - w * 0.5; }
+      if (aim) armR = Math.min(armR, -1.45), armL = Math.min(armL, -1.3);
+      const s = scale, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(P), sp = Math.sin(P);
+      const zz = z + drop * s + (h && h.lie ? 0.5 * s : 0);
+      push(f.body, x, y, zz, s, yaw, P, 0, 1, 1, 1, alpha);
+      const limb = (id, pv, ang) => {
+        if (id < 0) return;
+        const lx = pv[0] * U * s, ly = pv[1] * U * s, lz = pv[2] * U * s;
+        const x1 = lx * cp + lz * sp, z1 = -lx * sp + lz * cp;
+        push(id, x + x1 * cy - ly * sy, y + x1 * sy + ly * cy, zz + z1, s, yaw, P + ang, 0, 1, 1, 1, alpha);
+      };
+      limb(f.legR, f.piv.legR, legA); limb(f.legL, f.piv.legL, legB); limb(f.armR, f.piv.armR, armR); limb(f.armL, f.piv.armL, armL);
+      return true;
+    };
+    // the people a set was built with, put back live at their places (a galley's rowers, a hall's guests)
+    const CREW = ['odysseus', 'eurylochus', 'elpenor', 'sailor', 'sailor', 'eumaeus', 'amphinomus', 'sailor', 'elpenor', 'eurylochus', 'sailor', 'telemachus'];
+    api.crew = function (name, x, y, z, scale, yaw, t, rowing, ashore, alpha) {
+      const st = api.seats[name]; if (!st) return;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), k = U * scale;
+      for (let i = 0; i < st.length; i++) {
+        if (ashore && (i === 0 || (i >= 4 && i < 8))) continue; // the landing party has left its benches
+        const s = st[i], lx = s[0] * k, ly = s[1] * k;
+        const standing = i < 4;
+        api.human(x + lx * cy - ly * sy, y + lx * sy + ly * cy, z + s[2] * k, yaw + s[3], scale, 0, 0, false,
+          { mf: CREW[i % CREW.length], clip: standing ? (i === 3 ? '' : (i === 0 ? '' : 'idle')) : (rowing ? 'row' : 'sitting'), seat: 1 }, alpha, t + i * 0.0);
+      }
+    };
+    return api;
+  })();
+  // @@BRICKS-END
+
   const meshLib = buildMaritime3DMeshes();
   const meshBuckets = Array.from({ length: NUM_MESH_KINDS }, () => []);
   const meshInstData = new Float32Array(MAX_MESH_INST * 12);
@@ -14289,6 +14406,7 @@ ${CookTerrain.GLSL}
       out vec3 vNormal;
       out vec3 vColor;
       out float vMatId;
+      uniform float uBrick;
       out float vAlpha;
       out float vCamDepth;
 
@@ -14355,7 +14473,7 @@ ${CookTerrain.GLSL}
         vModelPos = aLocalPos;
         vNormal   = nW;
         vColor    = aColorMat.rgb * aInstTintAlpha.rgb;
-        vMatId    = aColorMat.w;
+        vMatId    = uBrick > 0.5 ? 12.0 : aColorMat.w;
         vAlpha    = aInstTintAlpha.w;
         vCamDepth = zc;
       }`;
@@ -14477,6 +14595,7 @@ ${CookTerrain.GLSL}
 
         // Painterly Procedural Material Grain (0=Teak Wood, 1=Riveted Iron, 2=Brass, 3=Billowing Sailcloth, 4=Granite, 5=Foliage, 6=Smoke/Glow)
         int mat = int(vMatId + 0.5);
+        if (mat == 12 && dot(N, V) < 0.0) N = -N; // moulded plastic: bricks are lit from whichever side faces the eye
         float grain = textureLod(uCaustic, vModelPos.xy * 0.08 + vModelPos.z * 0.05, 0.0).r;
         if (mat == 0) {
           // Rich caulked teak deck planks, wood-fiber grain & warm varnish patina
@@ -14518,6 +14637,7 @@ ${CookTerrain.GLSL}
         // Real-time passing cloud shadows matching seaFs 1:1!
         float cloud = smoothstep(0.28, 0.76, textureLod(uCaustic, vWorldPos.xy / 1450.0 - uWeather.xy * (uTime * 0.010), 0.0).r);
         vec3 sunCol = mix(vec3(1.06, 1.00, 0.90), vec3(1.18, 0.78, 0.48), uMood.x) * (0.78 + 0.30 * cloud);
+        if (mat == 12) ambLight = mix(ambLight, vec3(0.60, 0.61, 0.64), 0.72); // toy bricks keep their own colour in shade
 
         vec3 lit;
         if (mat == 6) {
@@ -14536,10 +14656,10 @@ ${CookTerrain.GLSL}
         lit = baseCol * (ambLight + sunCol * (diff * 0.92 + backlit));
 
         // Specular sheen on burnished brass (mat 2) & wet riveted iron (mat 1)
-        if (mat == 1 || mat == 2) {
+        if (mat == 1 || mat == 2 || mat == 12) {
           vec3 H = normalize(sunDir + V);
-          float specPow = mat == 2 ? 36.0 : 18.0;
-          float specStr = mat == 2 ? 0.55 : 0.22;
+          float specPow = mat == 2 ? 36.0 : (mat == 12 ? 30.0 : 18.0);
+          float specStr = mat == 2 ? 0.55 : (mat == 12 ? 0.26 : 0.22);
           lit += sunCol * pow(max(0.0, dot(N, H)), specPow) * specStr;
         }
 
@@ -14591,7 +14711,8 @@ ${CookTerrain.GLSL}
       uCaustic: gl.getUniformLocation(meshProg, 'uCaustic'),
       uTime: gl.getUniformLocation(meshProg, 'uTime'),
       uWeather: gl.getUniformLocation(meshProg, 'uWeather'),
-      uMood: gl.getUniformLocation(meshProg, 'uMood')
+      uMood: gl.getUniformLocation(meshProg, 'uMood'),
+      uBrick: gl.getUniformLocation(meshProg, 'uBrick')
     };
     sprLocs = {
       uView: gl.getUniformLocation(sprProg, 'uView'),
@@ -14656,6 +14777,7 @@ ${CookTerrain.GLSL}
     gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 48, 16); gl.vertexAttribDivisor(4, 1);
     gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 48, 32); gl.vertexAttribDivisor(5, 1);
 
+    if (Bricks.init) { try { Bricks.init(gl, meshInstBuf); } catch (e) { console.error('bricks', e); } }
     gl.bindVertexArray(sprVao);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -14712,6 +14834,8 @@ ${CookTerrain.GLSL}
     const elevS = ObserverCam.elev3D;
 
     for (let k = 0; k < NUM_MESH_KINDS; k++) meshBuckets[k].length = 0;
+    const BRK = ODY && Bricks.ready;
+    if (Bricks.ready) Bricks.clear();
 
     // 1. PLAYABLE 3D GUNBOAT-8 HULL, FOREDECK, STACKED CARGO & ROTATING 3D DECK TURRETS!
     const hf = Player.invuln > 0.15 ? 1.45 : (BevyWorld.resources.gameOver ? 0.65 : 1.0);
@@ -14719,9 +14843,14 @@ ${CookTerrain.GLSL}
     const pA = Player.angle;
     const pPitch = Player.hullPitch * elevS;
     const pRoll  = Player.hullRoll * elevS;
+    if (BRK) {
+      Bricks.push('ship', Player.x, Player.y, pZ - 0.4, Bricks.SHIP, pA, pPitch, pRoll, hf, hf, hf, mAlpha);
+      Bricks.crew('ship', Player.x, Player.y, pZ - 0.4, Bricks.SHIP, pA, tNow, Math.hypot(Player.vx, Player.vy) > 4, ShoreParty.active, mAlpha);
+    } else {
     pushMesh3D(MESH_WARSHIP, Player.x, Player.y, pZ, 1.0, 1.0, pA, pPitch, pRoll, hf, hf, hf, mAlpha);
     pushMesh3D(MESH_SAIL_RIG, Player.x, Player.y, pZ, 1.0, 0.96, pA, pPitch, pRoll, 0.96 * hf, 0.98 * hf, 1.05 * hf, mAlpha);
-    {
+    }
+    if (!BRK) {
       const caH = Math.cos(pA), saH = Math.sin(pA);
       const hlx = -7.35;
       const hwx = Player.x + caH * hlx;
@@ -14731,7 +14860,7 @@ ${CookTerrain.GLSL}
     }
 
     // Sovereign Blue / Green / Yellow Djibouti Banner + Captured Enemy Trophy Pennants on GUNBOAT-8!
-    {
+    if (!BRK) {
       const caP = Math.cos(pA), saP = Math.sin(pA);
       const pSt = FACTION_STYLES[Player.faction % NUM_NATIONS];
       const jx = Player.x + caP * 41.5, jy = Player.y + saP * 41.5;
@@ -14833,7 +14962,8 @@ ${CookTerrain.GLSL}
         } else {
           const sway = Math.sin(tNow * 1.8 + PR.phase[i]) * 0.05;
           // 1779 Hawaiʻi has no conifers: read the engine's pines as coconut near the shore and low broad kukui/hala upslope
-          if (COOK && (i % 3 === 0 || pz < 22 * elevS)) pushMesh3D(MESH_PALM, PR.x[i], PR.y[i], pz, sc * 1.1, sc * 1.25, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
+          if (BRK) Bricks.push(['olive', 'cypress', 'pine', 'olive', 'palm'][i % 5], PR.x[i], PR.y[i], pz - 0.3, sc * [2.4, 1.5, 2.2, 2.0, 1.3][i % 5], PR.rot[i], 0, 0, 1, 1, 1, mAlpha);
+          else if (COOK && (i % 3 === 0 || pz < 22 * elevS)) pushMesh3D(MESH_PALM, PR.x[i], PR.y[i], pz, sc * 1.1, sc * 1.25, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
           else if (COOK) pushMesh3D(MESH_PINE, PR.x[i], PR.y[i], pz, sc * 1.45, sc * 0.5, PR.rot[i], sway * 0.5, 0, 0.92, 1.12, 0.62, mAlpha);
           else pushMesh3D(MESH_PINE, PR.x[i], PR.y[i], pz, sc, sc * 1.15, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
         }
@@ -14843,6 +14973,7 @@ ${CookTerrain.GLSL}
           pushMesh3D(MESH_PALM, PR.x[i], PR.y[i], pz, sc * 0.65, sc * 0.28, PR.rot[i], 0.3, 0, 0.32, 0.25, 0.18, mAlpha);
         } else {
           const sway = Math.sin(tNow * 2.0 + PR.phase[i]) * 0.07;
+          if (BRK) Bricks.push(i % 3 ? 'palm' : 'cypress', PR.x[i], PR.y[i], pz - 0.3, sc * 1.4, PR.rot[i], 0, 0, 1, 1, 1, mAlpha); else
           pushMesh3D(MESH_PALM, PR.x[i], PR.y[i], pz, sc, sc * 1.15, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
         }
       } else if (pk === 2) {
@@ -14879,7 +15010,8 @@ ${CookTerrain.GLSL}
           } else if (mk === 4 || mk === 5) {
             const tz = terrainElevation3D(FS.x[idx], FS.y[idx], elevS);
             const sc = FS.size[idx] / 36.0;
-            if (COOK && mk !== 5) pushMesh3D(MESH_PINE, FS.x[idx], FS.y[idx], tz, sc * 1.45, sc * 0.5, FS.rot[idx], 0, 0, 0.88, 1.1, 0.6, mAlpha); else pushMesh3D(MESH_PALM, FS.x[idx], FS.y[idx], tz, sc, sc, FS.rot[idx], 0, 0, 0.95, 1.02, 0.92, mAlpha);
+            if (BRK) Bricks.push(['olive', 'bush', 'pine', 'olive'][idx % 4], FS.x[idx], FS.y[idx], tz - 0.2, sc * 1.8, FS.rot[idx], 0, 0, 1, 1, 1, mAlpha);
+            else if (COOK && mk !== 5) pushMesh3D(MESH_PINE, FS.x[idx], FS.y[idx], tz, sc * 1.45, sc * 0.5, FS.rot[idx], 0, 0, 0.88, 1.1, 0.6, mAlpha); else pushMesh3D(MESH_PALM, FS.x[idx], FS.y[idx], tz, sc, sc, FS.rot[idx], 0, 0, 0.95, 1.02, 0.92, mAlpha);
           }
         }
       }
@@ -14950,6 +15082,7 @@ ${CookTerrain.GLSL}
       const pitch = -_gsGX * 1.1;
       const nativeTr = (!isRivalPvp && idxSeed < MAX_ESCORT_BOATS && BevyWorld.escorts.tribeFaction[idxSeed] != null) ? BevyWorld.escorts.tribeFaction[idxSeed] : Player.faction;
       const escSt = isRivalPvp ? FACTION_STYLES[ConquestState.rivalFactionFor(idxSeed)] : FACTION_STYLES[nativeTr % NUM_NATIONS];
+      if (BRK) { Bricks.push('galley', wx, wy, ez - 0.3, 2.0, facing, pitch, roll, fl, fl, fl, mAlpha); return; }
       const hr = escSt.hullRgb[0] * fl;
       const hg = escSt.hullRgb[1] * fl;
       const hb = escSt.hullRgb[2] * fl;
@@ -15092,6 +15225,7 @@ ${CookTerrain.GLSL}
 
     // Articulated Multi-Limb 3D Human Renderer (Captain, Naval Marines, Enemy Garrison Riflemen, Villagers & Bridge Crew!)
     function pushArticulatedHuman3D(wx, wy, groundZ, facing, scale, stridePhase, moveAmt, isWading, isAiming, aimPitch, recoilAmt, uR, uG, uB, hasRifle, hasLootPack) {
+      if (Bricks.ready) { const bh = CookFigures.hint; CookFigures.hint = null; if (Bricks.human(wx, wy, groundZ - (isWading ? 0.42 * scale : 0), facing, scale, stridePhase, moveAmt, isAiming, bh, mAlpha, tNow)) return; }
       if (CookFigures.human(wx, wy, groundZ, facing, scale, stridePhase, moveAmt, isWading, isAiming, aimPitch, recoilAmt, uR, uG, uB, hasRifle, hasLootPack, mAlpha)) return;
       const ca = Math.cos(facing), sa = Math.sin(facing);
       const legAmp = moveAmt * (isWading ? 0.82 : 0.68);
@@ -15180,6 +15314,7 @@ ${CookTerrain.GLSL}
       }
 
       CultureField.push3D(pushArticulatedHuman3D, elevS, tNow, mAlpha);
+      if (BRK && window.OdysseyGame && window.OdysseyGame.push3D) window.OdysseyGame.push3D(Bricks, elevS, tNow, mAlpha);
 
       // C. Render Playable Amphibious Captain + 4 Independent Naval Marines + Beached Whaleboat!
       if (ShoreParty.active) {
@@ -15195,7 +15330,8 @@ ${CookTerrain.GLSL}
         const capAiming = ShoreParty.aimHoldTimer > 0 || Input.mobileFireHeld || Input.mouseFireHeld || !!AimSystem.lockedKind || ObserverCam.u >= 0.45;
 
         // Playable Captain (gold-trimmed sovereign uniform coat + slim off-shoulder battle pennant that never obscures sight!)
-        pushArticulatedHuman3D(
+        if (BRK) CookFigures.hint = { mf: window.ODY_HERO || 'odysseus' };
+        if (!ShoreParty.concealed) pushArticulatedHuman3D(
           ShoreParty.x, ShoreParty.y, capGz, ShoreParty.facing, 1.08,
           ShoreParty.stride, capSpdFrac, capWading, capAiming, AimSystem.aimPitch, ShoreParty.recoil,
           pSt.hullRgb[0] * 0.72 + 0.25, pSt.hullRgb[1] * 0.72 + 0.20, pSt.hullRgb[2] * 0.78 + 0.15,
@@ -15216,7 +15352,8 @@ ${CookTerrain.GLSL}
           const mH = terrainHeight(sq.x, sq.y);
           const mGz = Math.max(0.0, terrainElevation3D(sq.x, sq.y, elevS));
           const mAim = capAiming || sq.recoil > 0.05;
-          pushArticulatedHuman3D(
+          if (BRK) CookFigures.hint = { mf: ['eurylochus', 'elpenor', 'menelaus', 'sailor'][m % 4] };
+          if (!ShoreParty.concealed) pushArticulatedHuman3D(
             sq.x, sq.y, mGz, sq.facing, 0.95,
             sq.stride, mSpd, mH < 0.006, mAim, AimSystem.aimPitch * 0.85, sq.recoil,
             0.22, 0.54, 0.98,
@@ -15297,6 +15434,7 @@ ${CookTerrain.GLSL}
         const rng = meshLib.ranges[k];
         gl.drawArraysInstanced(gl.TRIANGLES, rng.first, rng.count, capped);
       }
+      if (pass === 0 && Bricks.ready) { Bricks.draw(gl, meshLocs, meshInstData, MAX_MESH_INST); gl.bindVertexArray(meshVao); gl.bindBuffer(gl.ARRAY_BUFFER, meshInstBuf); }
     }
 
     gl.depthMask(true);
@@ -19219,6 +19357,7 @@ incidents(prevDay, L);
     // every act has a body: which make-photo figure, in what dress, doing which clip
     const FIG_WEAR = { king: ['ahuula', 'mahiole'], priest: ['kihei'], chief: ['cape', 'mahiole'], muster: ['warmat'], none: [], seaman: ['roundhat'] };
     const LABOR_CLIPS = ['shovel-dig', 'farm-watering', 'rope-pull', 'hammering', 'pick-up', 'sitting-talking'];
+    const ODY_CAST = ['sailor', 'eurylochus', 'elpenor', 'eumaeus', 'amphinomus', 'telemachus'];
     function figureFor(ag, si, i) {
       const h = { id: 'c' + si + '_' + i, variant: i, wear: FIG_WEAR.none, hold: '', rate: 1 };
       const mv = ag.moving > 0.12;
@@ -19229,7 +19368,7 @@ incidents(prevDay, L);
       else { const f = (i % 5) < 2; h.body = f ? 'adult_f' : ((i % 7) === 3 ? 'elder' : 'adult_m'); h.outfit = f ? ((i % 3) ? 'pau' : 'pauRed') : 'malo'; }
       if (ag.carrying === 2) h.hold = 'iron';
       else if (ag.carrying || ag.act === A_TRADE) h.hold = ['hog', 'taro', 'hog', 'kapa', 'gourd'][i % 5];
-      if (!ag.alive) { h.clip = 'idle-a'; h.lie = 1; h.dead = 1; h.rate = 0; h.hold = ''; return h; }
+      if (!ag.alive) { h.clip = 'idle-a'; h.lie = 1; h.dead = 1; h.rate = 0; h.hold = ''; if (ag.fig && ag.fig.mf) h.mf = ag.fig.mf; else if (ODY) h.mf = ODY_CAST[(si * 5 + i) % ODY_CAST.length]; return h; }
       if (ag.mournT > 0 && ag.prostrate > 0.3) { h.clip = 'pray'; return h; }
       if (ag.prostrate > 0.3) { h.clip = 'kneel'; h.once = 1; return h; }
       if (ag.flinch > 0.15) { h.clip = mv ? 'crouch-walk' : 'crouch-idle'; h.rate = 1.4; return h; }
@@ -19258,6 +19397,7 @@ incidents(prevDay, L);
       }
       if (F.hostage && F.hostage.king === ag && F.hostage.sitting > 0) h.clip = 'sitting-idle';
       if (ag.fig) { for (const k in ag.fig) h[k] = ag.fig[k]; }
+      if (ODY && !h.mf) h.mf = ODY_CAST[(si * 5 + i) % ODY_CAST.length];
       return h;
     }
 
@@ -19266,14 +19406,14 @@ incidents(prevDay, L);
         const site = F.sites[si];
         if (Math.abs(site.x - Player.x) > 1500 || Math.abs(site.y - Player.y) > 1500) continue;
         const hz = Math.max(0, terrainElevation3D(site.hx, site.hy, elevS));
-        pushMesh3D(MESH_CRATE, site.hx, site.hy, hz - 1.0, 3.4, 0.32, site.sea, 0, 0, 0.42, 0.44, 0.48, mAlpha);
-        pushMesh3D(MESH_CRATE, site.hx - Math.cos(site.sea) * 9, site.hy - Math.sin(site.sea) * 9, hz + 0.8, 0.6, 1.7, site.sea, 0, 0, 1.5, 1.5, 1.45, mAlpha);
-        for (let i = 0; i < site.houses.length; i++) {
+        if (!ODY) { pushMesh3D(MESH_CRATE, site.hx, site.hy, hz - 1.0, 3.4, 0.32, site.sea, 0, 0, 0.42, 0.44, 0.48, mAlpha);
+        pushMesh3D(MESH_CRATE, site.hx - Math.cos(site.sea) * 9, site.hy - Math.sin(site.sea) * 9, hz + 0.8, 0.6, 1.7, site.sea, 0, 0, 1.5, 1.5, 1.45, mAlpha); }
+        for (let i = 0; i < site.houses.length && !ODY; i++) {
           const h = site.houses[i];
           const z = Math.max(0, terrainElevation3D(h.x, h.y, elevS));
           pushMesh3D(MESH_COTTAGE, h.x, h.y, z, 0.86, 0.86, h.rot, 0, 0, 1, 1, 1, mAlpha);
         }
-        for (let i = 0; i < site.canoes.length; i++) {
+        for (let i = 0; i < site.canoes.length && !ODY; i++) {
           const cn = site.canoes[i];
           const sw = cn.state ? Math.max(0, sampleOceanGroundswell(cn.x, cn.y, tNow)) * 3.0 * elevS : Math.max(0, terrainElevation3D(cn.x, cn.y, elevS));
           pushMesh3D(MESH_SMALL_BOAT, cn.x, cn.y, sw, cn.big ? 1.15 : 0.82, cn.big ? 0.7 : 0.5, cn.face, 0, cn.state ? Math.sin(tNow * 2.4 + i) * 0.08 : 0.12, 0.42, 0.27, 0.15, mAlpha);
@@ -19283,7 +19423,7 @@ incidents(prevDay, L);
           const ag = site.agents[i];
           if (ag.hidden) continue;
           const z = Math.max(0, terrainElevation3D(ag.x, ag.y, elevS));
-          if (CookFigures.ready) CookFigures.hint = figureFor(ag, si, i);
+          if (CookFigures.ready || Bricks.ready) CookFigures.hint = figureFor(ag, si, i);
           else if (!ag.alive) continue;
           let r = 0.55, g = 0.36, b = 0.22;                      // bare bronze shoulders
           if (ag.role === R_KING) { r = 0.95; g = 0.26; b = 0.12; } // ʻahuʻula
@@ -19921,7 +20061,7 @@ incidents(prevDay, L);
     wireDesktopAndMultiplayerHud();
     CultureField.initDom();
     window.cookModel = { field: CultureField, player: Player, shore: ShoreParty, cam: ObserverCam, terrain: CookTerrain, figures: CookFigures, codex: CookCodex, height: terrainHeight,
-      weather: Weather, sound: Sound, elev: terrainElevation3D, project(x, y, z) { projectScalar(x, y, z); return [_px, _py, _ps]; }, view() { return [viewW, viewH]; } };
+      weather: Weather, sound: Sound, elev: terrainElevation3D, bricks: Bricks, project(x, y, z) { projectScalar(x, y, z); return [_px, _py, _ps]; }, view() { return [viewW, viewH]; } };
     try { stageWrap.focus({ preventScroll: true }); } catch (_e) {}
     // Pre-seed trailing twin-screw jade-white prop-wash eddies behind GUNBOAT-8 at quarter-steam!
     for (let w = 1; w <= 9; w++) {
