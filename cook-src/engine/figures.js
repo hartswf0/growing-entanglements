@@ -381,7 +381,8 @@
     function human(wx, wy, gz, facing, scale, stride, moveAmt, isWading, isAiming, aimPitch, recoil, r, g, b, hasRifle, hasLoot, mAlpha) {
       if (!api.ready) return false;
       const h = api.hint; api.hint = null;
-      const o = h || { id: 'e' + (autoId++), outfit: 'uniform', coat: [r, g, b], hold: hasRifle ? 'musket' : (hasLoot ? 'crate' : '') };
+      const o = h || (ODY ? { id: 'e' + (autoId++), body: 'adult_m', outfit: hasRifle ? 'koa' : 'malo', variant: autoId, wear: hasRifle ? ODY_WEAR : WEAR0, hold: hasRifle ? 'spear' : '' }
+                         : { id: 'e' + (autoId++), outfit: 'uniform', coat: [r, g, b], hold: hasRifle ? 'musket' : (hasLoot ? 'crate' : '') });
       o.x = wx; o.y = wy; o.z = gz - (isWading ? 0.42 * scale : 0); o.yaw = facing; o.scale = scale; o.alpha = mAlpha === undefined ? 1 : mAlpha;
       if (!o.clip) { o.clip = moveAmt > 0.78 ? 'jog' : (moveAmt > 0.07 ? 'walk' : 'idle-a'); o.rate = moveAmt > 0.78 ? 0.75 + moveAmt * 0.35 : (moveAmt > 0.07 ? 0.6 + moveAmt * 0.9 : 1); }
       if (o.aim === undefined) o.aim = isAiming ? 1 : 0;
@@ -389,7 +390,7 @@
       return true;
     }
 
-    const WEAR0 = [];
+    const WEAR0 = [], ODY_WEAR = ['mahiole', 'cape'];
     function render(cam, viewW, viewH, tNow, weather4, mood3) {
       const dt = lastT < 0 ? 0 : Math.max(0, Math.min(0.1, tNow - lastT)); lastT = tNow; frameNo++;
       autoId = 0; api.count = queue.length;
