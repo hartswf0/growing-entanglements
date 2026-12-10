@@ -405,7 +405,7 @@
         const o = queue[qi];
         // skip what is behind the eye or far away
         const rx = o.x - cam.eyeX, ry = o.y - cam.eyeY, rz = o.z - cam.eyeZ, zc = rx * cam.fwdX + ry * cam.fwdY + rz * cam.fwdZ;
-        if (zc < -6 || zc > 2600) continue;
+        if (zc < -6 || zc > 620 * (cam.focal / 700)) continue; // beyond this a figure is a few pixels: the sprite layer carries it
         const lk = look(o.body || 'adult_m', o.outfit || 'malo', o.variant || 0, o.wear || WEAR0, o.hold || '');
         let st = STATE.get(o.id);
         const cname = CLIPS[o.clip] ? o.clip : 'idle-a';
