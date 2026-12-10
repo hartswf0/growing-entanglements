@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import esbuild from 'esbuild';
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
-const out = process.argv[2] || path.join(ROOT, '..', 'captain-cook.html');
+const out = process.argv[2] || path.join(ROOT, '..', 'captain-cook-kealakekua.html');
 const r = await esbuild.build({ entryPoints: [path.join(ROOT, 'src/main.js')], bundle: true, minify: !process.env.NOMIN, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
 const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const pak = fs.readFileSync(path.join(ROOT, 'gen/pak.bin')).toString('base64');
