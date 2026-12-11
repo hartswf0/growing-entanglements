@@ -4326,6 +4326,7 @@
     },
 
     steamPuff(throt, camU) {
+      if (ODY) return;
       if (!this.whiteBuf || this.activeVoices > 20) return;
       const ctx = this.ctx, now = ctx.currentTime;
       const ns = ctx.createBufferSource();
@@ -4398,6 +4399,7 @@
     },
 
     telegraphBell(stepDir) {
+      if (ODY) return;
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const ctx = this.ctx, now = ctx.currentTime;
       const base = stepDir < 0 ? 1046.5 : (stepDir === 0 ? 987.77 : 1318.5);
@@ -7239,6 +7241,7 @@
 
     fireMarineVolley(targetWX, targetWY) {
       if (this.fireCd > 0) return;
+      if (ODY && window.OdysseyGame && window.OdysseyGame.fire) { this.fireCd = window.OdysseyGame.fire(targetWX, targetWY) || 0.3; return; }
       this.fireCd = COOK ? 2.6 : 0.21; // a Sea Service musket takes its time
       this.aimHoldTimer = 0.75;
       this.recoil = 1.0;
@@ -7350,7 +7353,7 @@
       const sprinting = !!(Input.keys['ShiftLeft'] || Input.keys['ShiftRight'] || (Input.joyActive && Input.joyRimWarp));
       const hCur = terrainHeight(this.x, this.y);
       const inSurf = hCur < 0.006;
-      const baseFootSpd = (COOK ? (sprinting ? 42 : 20) : (sprinting ? 188 : 126)) * (inSurf ? 0.84 : 1.0); // 1779: a person walks at a person's pace
+      const baseFootSpd = (COOK ? (sprinting ? 42 : 20) : (sprinting ? 188 : 126)) * (inSurf ? 0.84 : 1.0) * (ODY && this.pose && this.pose.ride ? 2.3 : 1); // 1779: a person walks at a person's pace
 
       let moveWX = 0, moveWY = 0;
       if (mag > 0.04) {
@@ -7368,7 +7371,7 @@
           this.facing = turnAngleSmooth(this.facing, Math.atan2(moveWY, moveWX), rawDt * 13.5);
         }
         this.stride += rawDt * (COOK ? (inSurf ? 6.0 : (sprinting ? 11.5 : 6.8)) : (inSurf ? 8.5 : (sprinting ? 15.5 : 11.2))) * Math.max(0.45, mag);
-        if (COOK) { const stp = Math.floor(this.stride / Math.PI); if (stp !== this._stp) { this._stp = stp; Sound.footstep(inSurf, sprinting); } }
+        if (COOK) { const stp = Math.floor(this.stride / Math.PI); if (stp !== this._stp) { this._stp = stp; (ODY && this.pose && this.pose.ride ? 0 : Sound.footstep(inSurf, sprinting)); } }
       }
 
       this.vx += (moveWX - this.vx) * Math.min(1, rawDt * 14.0);
@@ -8006,10 +8009,11 @@
 
       // Log-altitude descent from z0 (~580m chart) -> 142m Seagull -> 45m Crow's Nest -> 14.3m On-Deck 3D Bridge!
       const groundElev = ShoreParty.active ? Math.max(0, terrainElevation3D(camBaseX, camBaseY, this.elev3D)) : 0.0;
-      const bridgeZ = ShoreParty.active ? (7.8 + groundElev) : (14.3 + Player.hullHeaveZ * 0.55);
-      const alt = Math.pow(z0, 1.0 - u) * Math.pow(Math.max(7.6, bridgeZ), u) + groundElev * (1.0 - u) * 0.35;
+      const odyFoot = ODY && ShoreParty.active; // on foot in the Odyssey the camera rides close behind the hero
+      const bridgeZ = ShoreParty.active ? ((odyFoot ? 6.6 : 7.8) + groundElev) : (14.3 + Player.hullHeaveZ * 0.55);
+      const alt = (Math.pow(z0, 1.0 - u) * Math.pow(Math.max(odyFoot ? 5.0 : 7.6, bridgeZ), u) + groundElev * (1.0 - u) * 0.35) * (odyFoot ? 1.0 - 0.45 * Math.sin(u * Math.PI) : 1.0);
 
-      const back = (Math.sin(u * Math.PI) * (ShoreParty.active ? 76.0 : 148.0)) + Math.pow(u, 2.0) * (ShoreParty.active ? 14.5 : 9.5);
+      const back = (Math.sin(u * Math.PI) * (ShoreParty.active ? (odyFoot ? 40.0 : 76.0) : 148.0)) + Math.pow(u, 2.0) * (ShoreParty.active ? (odyFoot ? 14.0 : 14.5) : 9.5);
       const lookFwd = Math.pow(u, 1.12) * (ShoreParty.active ? 145.0 : 245.0);
       const lookZ   = Math.pow(u, 1.45) * (ShoreParty.active ? (3.8 + groundElev) : (8.4 + Player.hullHeaveZ * 0.35));
 
@@ -8024,7 +8028,7 @@
       this.eyeX = camBaseX - backCf * back - sf * shoulderOff;
       this.eyeY = camBaseY - backSf * back + cf * shoulderOff;
       const eyeGround = this.elev3D > 0.02 ? terrainElevation3D(this.eyeX, this.eyeY, this.elev3D) : 0.0;
-      this.eyeZ = Math.max(alt, eyeGround + (ShoreParty.active ? 5.8 : 8.5) * this.elev3D);
+      this.eyeZ = Math.max(alt, eyeGround + (ShoreParty.active ? (odyFoot ? 4.4 : 5.8) : 8.5) * this.elev3D);
 
       const pitchLift = DesktopHelm.lookPitchOffset * u * 95.0;
       const tgtX = this.eyeX + cf * (back + lookFwd);
@@ -13587,7 +13591,7 @@
     for (const name in SRC.meshes) { add(name, SRC.meshes[name]); if (SRC.meshes[name].seats) api.seats[name] = SRC.meshes[name].seats; }
     for (const name in SRC.figs) {
       const f = SRC.figs[name], o = { piv: f.piv, body: add('#' + name, f.body) };
-      for (const g of ['legR', 'legL', 'armR', 'armL']) o[g] = f[g] ? add('#' + name + g, f[g]) : -1;
+      for (const g of ['legR', 'legL', 'armR', 'armL', 'head']) o[g] = f[g] ? add('#' + name + g, f[g]) : -1;
       api.figs[name] = o;
     }
     api.tris = total / 3;
@@ -13649,28 +13653,42 @@
     // A minifig: rigid body, legs swinging at the hips, arms at the shoulders. h is the figure hint (mf, clip, lie ...).
     const UP = { victory: 1, 'dance-arm-pump': 1, clapping: 1, greeting: 1, angry: 1, hammering: 1, singing: 1, 'dance-simple': 1, reject: 1 };
     const BOW = { push: 1, 'rope-pull': 1, kneel: 1, pray: 1, 'crouch-idle': 1, 'crouch-walk': 1, 'tired-hunched': 1, 'pick-up': 1, 'shovel-dig': 1 };
+    const fallAt = new Map(), NOH = {};
     api.human = function (x, y, z, yaw, scale, stride, move, aim, h, alpha, t) {
-      const f = api.figs[(h && h.mf) || 'sailor'] || api.figs.sailor; if (!f) return false;
-      const clip = (h && h.clip) || '';
-      let P = 0, legA = 0, legB = 0, armR = 0, armL = 0, drop = 0;
-      const sw = Math.sin(stride) * Math.min(1, move * 1.6) * (clip === 'sprint' || clip === 'jog' ? 0.95 : 0.62);
-      legA = sw; legB = -sw; armR = -sw * 0.7; armL = sw * 0.7;
-      if (h && h.lie) { P = -1.5; legA = legB = 0; armR = armL = -0.4; drop = 0.35; }
-      else if (clip === 'row') { const w = Math.sin(t * 3.1); legA = legB = -1.5; armR = armL = -1.15 + w * 0.4; P = w * 0.13; }
-      else if (clip.indexOf('sitting') === 0) { legA = legB = -1.5; drop = h.seat ? 0 : -0.9; }
-      else if (BOW[clip]) { P = clip === 'kneel' || clip === 'pray' ? 0.95 : 0.5; armR = armL = -1.2 + (move > 0.1 ? sw * 0.3 : 0); if (move < 0.1) { legA = legB = -P; } }
-      else if (UP[clip] && move < 0.2) { const w = Math.sin(t * (clip === 'hammering' || clip === 'angry' ? 11 : 6) + x * 0.3); armR = -2.5 + w * 0.5; armL = clip === 'greeting' || clip === 'hammering' || clip === 'reject' ? 0 : -2.5 - w * 0.5; }
-      if (aim) armR = Math.min(armR, -1.45), armL = Math.min(armL, -1.3);
-      const s = scale, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(P), sp = Math.sin(P);
-      const zz = z + drop * s + (h && h.lie ? 0.5 * s : 0);
-      push(f.body, x, y, zz, s, yaw, P, 0, 1, 1, 1, alpha);
-      const limb = (id, pv, ang) => {
-        if (id < 0) return;
-        const lx = pv[0] * U * s, ly = pv[1] * U * s, lz = pv[2] * U * s;
+      h = h || NOH;
+      const f = api.figs[h.mf || 'sailor'] || api.figs.sailor; if (!f) return false;
+      const clip = h.clip || '', run = clip === 'sprint' || clip === 'jog' || move > 0.8;
+      const mv = Math.min(1, move * 1.6), sn = Math.sin(stride), cs = Math.cos(stride), amp = run ? 0.95 : 0.6;
+      let P = mv * (run ? 0.16 : 0.04), R = cs * mv * 0.04, twist = sn * mv * 0.08, dz = Math.abs(cs) * mv * (run ? 0.16 : 0.07);
+      let legA = sn * mv * amp, legB = -legA, armR = -legA * 0.75, armL = legA * 0.75, headYaw = h.look || 0, headP = cs * mv * 0.05;
+      if (mv < 0.1) { const b = Math.sin(t * 1.7 + x * 0.37 + y * 0.21); armR += b * 0.05; armL -= b * 0.05; if (!h.look) headYaw = Math.sin(t * 0.55 + x * 0.5 + y * 0.3) * 0.4; }
+      if (h.lie) { // topple backwards, arms flung, then lie still
+        let k = 1; if (h.id) { let t0 = fallAt.get(h.id); if (t0 === undefined) { t0 = t; fallAt.set(h.id, t0); if (fallAt.size > 400) fallAt.clear(); } k = Math.min(1, (t - t0) / 0.5); }
+        const e = k * k; P = -1.52 * e + Math.sin(k * 3.14) * 0.12; R = 0; twist = 0; legA = (1 - e) * 0.5; legB = -(1 - e) * 0.3; armR = -0.5 - (1 - e) * 2.2; armL = -0.4 - (1 - e) * 2.4; dz = 0.55 * e + Math.sin(k * 3.14) * 0.5; headYaw = 0.3 * e; headP = 0;
+      } else {
+        if (h.id && fallAt.size) fallAt.delete(h.id);
+        if (h.ride) { legA = legB = -1.15; armR = armL = -0.95 + cs * mv * 0.12; P = 0.1 + mv * 0.12 + sn * mv * 0.06; R = 0; twist = 0; dz = 0; }
+        else if (clip === 'row') { const w = Math.sin(t * 3.1); legA = legB = -1.5; armR = armL = -1.15 + w * 0.4; P = w * 0.13; R = 0; twist = 0; dz = 0; headYaw = 0; }
+        else if (clip.indexOf('sitting') === 0) { legA = legB = -1.5; dz = h.seat ? 0 : -0.9; P = 0; R = 0; }
+        else if (BOW[clip]) { P = clip === 'kneel' || clip === 'pray' ? 0.95 : 0.5; armR = armL = -1.2 + (mv > 0.1 ? legA * 0.3 : 0); if (mv < 0.1) { legA = legB = -P; } headYaw = 0; }
+        else if (UP[clip] && mv < 0.2) { const w = Math.sin(t * (clip === 'hammering' || clip === 'angry' ? 11 : 6) + x * 0.3); armR = -2.5 + w * 0.5; armL = clip === 'greeting' || clip === 'hammering' || clip === 'reject' ? 0 : -2.5 - w * 0.5; dz += Math.abs(w) * (clip === 'victory' || clip.indexOf('dance') === 0 ? 0.25 : 0.05); }
+        if (h.bow > 0) { const d = Math.min(1, h.bow); armL = -1.5; armR = -1.5 + d * 0.75; twist += 0.28 * d; P = Math.min(P, 0.02); headP = 0; }   // bow arm out, string hand drawn back
+        else if (h.swing > 0) { const w = Math.min(1, h.swing), e = w * w * (3 - 2 * w); armR = -3.0 + e * 3.5; armL = 0.4; twist += (0.5 - e) * 0.9; P += Math.sin(w * 3.14) * 0.3; }
+        else if (aim) { armR = Math.min(armR, -1.45); armL = Math.min(armL, -1.3); }
+        if (h.flinch > 0) { P += 0.35 * h.flinch; armR = armL = -2.7; }
+      }
+      const s = scale, Y = yaw + twist, cy = Math.cos(Y), sy = Math.sin(Y), cp = Math.cos(P), sp = Math.sin(P), cr = Math.cos(R), sr = Math.sin(R);
+      const zz = z + dz * s;
+      push(f.body, x, y, zz, s, Y, P, R, 1, 1, 1, alpha);
+      const limb = (id, pv, ang, yawOff) => {
+        if (id < 0 || id === undefined) return;
+        const lx = pv[0] * U * s, ly0 = pv[1] * U * s, lz0 = pv[2] * U * s;
+        const ly = ly0 * cr - lz0 * sr, lz = ly0 * sr + lz0 * cr;
         const x1 = lx * cp + lz * sp, z1 = -lx * sp + lz * cp;
-        push(id, x + x1 * cy - ly * sy, y + x1 * sy + ly * cy, zz + z1, s, yaw, P + ang, 0, 1, 1, 1, alpha);
+        push(id, x + x1 * cy - ly * sy, y + x1 * sy + ly * cy, zz + z1, s, Y + (yawOff || 0), P + ang, R, 1, 1, 1, alpha);
       };
       limb(f.legR, f.piv.legR, legA); limb(f.legL, f.piv.legL, legB); limb(f.armR, f.piv.armR, armR); limb(f.armL, f.piv.armL, armL);
+      if (f.head >= 0) limb(f.head, f.piv.head, headP, headYaw);
       return true;
     };
     // the people a set was built with, put back live at their places (a galley's rowers, a hall's guests)
@@ -14782,6 +14800,20 @@ ${CookTerrain.GLSL}
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
 
+  // Keeps the frame rate up on any device by trading sea resolution for speed, and gives it back when there is room.
+  const PerfGov = { scale: 1, dpr: 1, ema: 16.7, acc: 0, hold: 0, ceil: 1, fps: 60,
+    tick(ms) {
+      if (ms > 250) return; // tab was hidden
+      this.ema += (ms - this.ema) * 0.06; this.fps = 1000 / this.ema; this.acc += ms; this.hold -= ms;
+      if (this.acc < 800) return; this.acc = 0;
+      let sc = this.scale;
+      if (this.ema > 24) { sc *= this.ema > 40 ? 0.74 : 0.88; if (this.hold > 0) this.ceil = Math.max(0.45, this.scale * 0.93); }
+      else if (this.ema < 17.6 && sc < this.ceil && this.hold <= 0) sc = Math.min(this.ceil, sc * 1.1);
+      sc = Math.max(0.36, Math.min(1, sc));
+      if (Math.abs(sc - this.scale) < 0.02) return;
+      this.hold = sc > this.scale ? 5000 : 2500; this.scale = sc;
+      oceanCanvas.width = Math.floor(viewW * this.dpr * sc); oceanCanvas.height = Math.floor(viewH * this.dpr * sc);
+    } };
   function resizeViewport() {
     const rect = stageWrap.getBoundingClientRect();
     viewW = Math.max(260, Math.floor(rect.width));
@@ -14791,8 +14823,9 @@ ${CookTerrain.GLSL}
     const oceanDpr = (IS_SNAPSHOT_SERVER || isMobScreen) ? 1.0 : Math.min(rawDpr, 1.65);
     const hudDpr = isMobScreen ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2.0);
     camZoom = Math.min(1.0, Math.max(0.68, viewW / 680));
-    oceanCanvas.width = Math.floor(viewW * oceanDpr);
-    oceanCanvas.height = Math.floor(viewH * oceanDpr);
+    PerfGov.dpr = oceanDpr;
+    oceanCanvas.width = Math.floor(viewW * oceanDpr * PerfGov.scale);
+    oceanCanvas.height = Math.floor(viewH * oceanDpr * PerfGov.scale);
     hudCanvas.width = Math.floor(viewW * hudDpr);
     hudCanvas.height = Math.floor(viewH * hudDpr);
     hudCtx.setTransform(hudDpr, 0, 0, hudDpr, 0, 0);
@@ -14954,6 +14987,7 @@ ${CookTerrain.GLSL}
       if (Math.hypot(PR.x[i] - px, PR.y[i] - py) > 2600) continue;
       const pz = terrainElevation3D(PR.x[i], PR.y[i], elevS);
       const pk = PR.kind[i];
+      if (BRK && pk >= 2) continue; // no thatched cottages or windmills in the Odyssey
       const isRuined = PR.ruined[i] === 1;
       if (pk === 0) {
         const sc = PR.size[i] / 38.0;
@@ -14962,7 +14996,7 @@ ${CookTerrain.GLSL}
         } else {
           const sway = Math.sin(tNow * 1.8 + PR.phase[i]) * 0.05;
           // 1779 Hawaiʻi has no conifers: read the engine's pines as coconut near the shore and low broad kukui/hala upslope
-          if (BRK) Bricks.push(['olive', 'cypress', 'pine', 'olive', 'palm'][i % 5], PR.x[i], PR.y[i], pz - 0.3, sc * [2.4, 1.5, 2.2, 2.0, 1.3][i % 5], PR.rot[i], 0, 0, 1, 1, 1, mAlpha);
+          if (BRK) { if (Math.abs(PR.x[i] - px) + Math.abs(PR.y[i] - py) < 1500) Bricks.push(['olive', 'cypress', 'pine', 'olive', 'palm'][i % 5], PR.x[i], PR.y[i], pz - 0.3, sc * [2.4, 1.5, 2.2, 2.0, 1.3][i % 5], PR.rot[i], 0, 0, 1, 1, 1, mAlpha); }
           else if (COOK && (i % 3 === 0 || pz < 22 * elevS)) pushMesh3D(MESH_PALM, PR.x[i], PR.y[i], pz, sc * 1.1, sc * 1.25, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
           else if (COOK) pushMesh3D(MESH_PINE, PR.x[i], PR.y[i], pz, sc * 1.45, sc * 0.5, PR.rot[i], sway * 0.5, 0, 0.92, 1.12, 0.62, mAlpha);
           else pushMesh3D(MESH_PINE, PR.x[i], PR.y[i], pz, sc, sc * 1.15, PR.rot[i], sway, 0, 1, 1, 1, mAlpha);
@@ -15005,6 +15039,7 @@ ${CookTerrain.GLSL}
         for (let m = 0; m < nM; m++) {
           const idx = base + m, mk = FS.kind[idx];
           if (mk === 2) {
+            if (BRK) continue;
             const bSw = sampleOceanGroundswell(FS.x[idx], FS.y[idx], tNow) * 7.5 * elevS;
             pushMesh3D(MESH_BUOY, FS.x[idx], FS.y[idx], bSw, 0.85, 0.95, 0, Math.sin(tNow * 2.4 + FS.phase[idx]) * 0.12, 0, 1, 1, 1, mAlpha);
           } else if (mk === 4 || mk === 5) {
@@ -15320,19 +15355,21 @@ ${CookTerrain.GLSL}
       if (ShoreParty.active) {
         const skSw = Math.max(0, sampleOceanGroundswell(ShoreParty.skiffX, ShoreParty.skiffY, tNow)) * 3.0 * elevS;
         const skZ = Math.max(skSw, terrainElevation3D(ShoreParty.skiffX, ShoreParty.skiffY, elevS));
-        pushMesh3D(MESH_SMALL_BOAT, ShoreParty.skiffX, ShoreParty.skiffY, skZ, 0.86, 0.86, ShoreParty.skiffA, 0, 0.04, 0.95, 0.88, 0.72, mAlpha);
+        pushMesh3D(MESH_SMALL_BOAT, ShoreParty.skiffX, ShoreParty.skiffY, skZ, 0.86, 0.86, ShoreParty.skiffA, 0, 0.04, BRK ? 0.5 : 0.95, BRK ? 0.3 : 0.88, BRK ? 0.16 : 0.72, mAlpha);
 
         const pSt = FACTION_STYLES[Player.faction % NUM_NATIONS];
         const capSpdFrac = Math.min(1.15, Math.hypot(ShoreParty.vx, ShoreParty.vy) / (COOK ? 44.0 : 120.0));
         const capH = terrainHeight(ShoreParty.x, ShoreParty.y);
         const capWading = capH < 0.006;
         const capGz = Math.max(0.0, terrainElevation3D(ShoreParty.x, ShoreParty.y, elevS));
-        const capAiming = ShoreParty.aimHoldTimer > 0 || Input.mobileFireHeld || Input.mouseFireHeld || !!AimSystem.lockedKind || ObserverCam.u >= 0.45;
+        const capAiming = !ODY && (ShoreParty.aimHoldTimer > 0 || Input.mobileFireHeld || Input.mouseFireHeld || !!AimSystem.lockedKind || ObserverCam.u >= 0.45);
 
         // Playable Captain (gold-trimmed sovereign uniform coat + slim off-shoulder battle pennant that never obscures sight!)
-        if (BRK) CookFigures.hint = { mf: window.ODY_HERO || 'odysseus' };
+        const pose = ShoreParty.pose || null, riding = BRK && pose && pose.ride;
+        if (BRK) CookFigures.hint = Object.assign({ mf: window.ODY_HERO || 'odysseus', id: 'hero' }, pose);
+        if (riding && !ShoreParty.concealed) Bricks.push('steed', ShoreParty.x, ShoreParty.y, capGz + Math.abs(Math.cos(ShoreParty.stride)) * capSpdFrac * 0.5, 1.25, ShoreParty.facing, Math.sin(ShoreParty.stride) * capSpdFrac * 0.09, 0, 1, 1, 1, mAlpha);
         if (!ShoreParty.concealed) pushArticulatedHuman3D(
-          ShoreParty.x, ShoreParty.y, capGz, ShoreParty.facing, 1.08,
+          ShoreParty.x, ShoreParty.y, capGz + (riding ? 2.75 + Math.abs(Math.cos(ShoreParty.stride)) * capSpdFrac * 0.5 : 0), ShoreParty.facing, 1.08,
           ShoreParty.stride, capSpdFrac, capWading, capAiming, AimSystem.aimPitch, ShoreParty.recoil,
           pSt.hullRgb[0] * 0.72 + 0.25, pSt.hullRgb[1] * 0.72 + 0.20, pSt.hullRgb[2] * 0.78 + 0.15,
           true, ShoreParty.raidCrates > 0
@@ -15352,7 +15389,7 @@ ${CookTerrain.GLSL}
           const mH = terrainHeight(sq.x, sq.y);
           const mGz = Math.max(0.0, terrainElevation3D(sq.x, sq.y, elevS));
           const mAim = capAiming || sq.recoil > 0.05;
-          if (BRK) CookFigures.hint = { mf: ['eurylochus', 'elpenor', 'menelaus', 'sailor'][m % 4] };
+          if (BRK) CookFigures.hint = Object.assign({ mf: ['eurylochus', 'elpenor', 'menelaus', 'sailor'][m % 4], id: 'sq' + m }, sq.pose);
           if (!ShoreParty.concealed) pushArticulatedHuman3D(
             sq.x, sq.y, mGz, sq.facing, 0.95,
             sq.stride, mSpd, mH < 0.006, mAim, AimSystem.aimPitch * 0.85, sq.recoil,
@@ -18410,7 +18447,7 @@ ${CookTerrain.GLSL}
       }
     }
 
-    function onGunfire(ix, iy, fromShip) {
+    function onGunfire(ix, iy, fromShip, radius) {
       const L = season(F.day);
       F.stores.temper = clamp01(F.stores.temper + 0.03);
       for (let si = 0; si < F.sites.length; si++) {
@@ -18418,7 +18455,7 @@ ${CookTerrain.GLSL}
         const dSite = Math.hypot(site.x - ix, site.y - iy);
         if (dSite > 620) continue;
         let killed = 0;
-        const blast = fromShip ? 34 : 24;
+        const blast = radius || (fromShip ? 34 : 24);
         const bodies = [];
         for (let i = 0; i < site.agents.length; i++) {
           const ag = site.agents[i];
@@ -19398,6 +19435,7 @@ incidents(prevDay, L);
       if (F.hostage && F.hostage.king === ag && F.hostage.sitting > 0) h.clip = 'sitting-idle';
       if (ag.fig) { for (const k in ag.fig) h[k] = ag.fig[k]; }
       if (ODY && !h.mf) h.mf = ODY_CAST[(si * 5 + i) % ODY_CAST.length];
+      if (ODY) { h.flinch = ag.flinch > 0.15 ? Math.min(1, ag.flinch) : 0; if (ag.act === A_STRIKE && ag.moving < 0.15) h.swing = (BevyWorld.resources.time * 1.6 + i * 0.37) % 1; }
       return h;
     }
 
@@ -19913,6 +19951,7 @@ incidents(prevDay, L);
 
   function loop(ts) {
     if (!lastTs) lastTs = ts;
+    PerfGov.tick(ts - lastTs);
     const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) * 0.001));
     lastTs = ts;
     try {
@@ -20061,7 +20100,7 @@ incidents(prevDay, L);
     wireDesktopAndMultiplayerHud();
     CultureField.initDom();
     window.cookModel = { field: CultureField, player: Player, shore: ShoreParty, cam: ObserverCam, terrain: CookTerrain, figures: CookFigures, codex: CookCodex, height: terrainHeight,
-      weather: Weather, sound: Sound, elev: terrainElevation3D, bricks: Bricks, project(x, y, z) { projectScalar(x, y, z); return [_px, _py, _ps]; }, view() { return [viewW, viewH]; } };
+      weather: Weather, sound: Sound, elev: terrainElevation3D, bricks: Bricks, aim: AimSystem, perf: PerfGov, project(x, y, z) { projectScalar(x, y, z); return [_px, _py, _ps]; }, view() { return [viewW, viewH]; } };
     try { stageWrap.focus({ preventScroll: true }); } catch (_e) {}
     // Pre-seed trailing twin-screw jade-white prop-wash eddies behind GUNBOAT-8 at quarter-steam!
     for (let w = 1; w <= 9; w++) {

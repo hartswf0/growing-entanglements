@@ -22,6 +22,8 @@ export const STATIC = [
   ['bush',      'kit.kit-bush', { budget: 900 }],
   ['fire',      'kit.furniture-fire'],
   ['moly',      'kit.prop-moly'],
+  ['arrow',     'kit.prop-arrow', { turn: 4, cull: false }],
+  ['steed',     'part:10509p01.dat:308', { turn: 1, cull: false }],
 ];
 export const FIGURES = [
   ['odysseus',  'character.odysseus'],

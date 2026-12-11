@@ -289,7 +289,7 @@ function pack(tris, origin = [0, 0, 0], turn = 0) {
   tris.forEach((T, i) => {
     for (let k = 0; k < 3; k++) {
       const lx = T.v[k * 3] - origin[0], ly = T.v[k * 3 + 1] - origin[1], lz = T.v[k * 3 + 2] - origin[2];
-      const e = turn === 1 ? [-lz, lx, -ly] : turn === 2 ? [-lx, -lz, -ly] : turn === 3 ? [lz, -lx, -ly] : [lx, lz, -ly], q = [0, 0, 0];
+      const e = turn === 4 ? [-ly, lx, lz] : turn === 1 ? [-lz, lx, -ly] : turn === 2 ? [-lx, -lz, -ly] : turn === 3 ? [lz, -lx, -ly] : [lx, lz, -ly], q = [0, 0, 0];
       for (let a = 0; a < 3; a++) { q[a] = Math.max(-32767, Math.min(32767, Math.round(e[a] * Q))); if (e[a] < bb[a]) bb[a] = e[a]; if (e[a] > bb[a + 3]) bb[a + 3] = e[a]; }
       const key = q[0] + ',' + q[1] + ',' + q[2];
       let id = vmap.get(key); if (id === undefined) { id = verts.length / 3; vmap.set(key, id); verts.push(q[0], q[1], q[2]); }
@@ -303,7 +303,7 @@ function pack(tris, origin = [0, 0, 0], turn = 0) {
   return { n: tris.length, w: wide ? 1 : 0, bb: bb.map(x => Math.round(x * 10) / 10), v: b64(new Int16Array(verts)), i: b64(I), c: b64(c) };
 }
 
-const card = n => readMpd(path.join(KIT, 'cards', n + '.mpd'));
+const card = n => n.startsWith('part:') ? { main: 'main', subs: new Map([['main', [{ t: 1, col: +n.split(':')[2] || 7, m: IDENT, file: n.split(':')[1] }]]]) } : readMpd(path.join(KIT, 'cards', n + '.mpd'));
 
 // A whole card (or one of its sub-builds) as a single static mesh, origin at its base centre.
 function bakeStatic(cardName, opts = {}) {
@@ -368,12 +368,13 @@ function bakeFigure(cardName, subName) {
     return 'other';
   });
   // arm pivots (torso-local)
-  const pivot = { legR: null, legL: null, armR: null, armL: null };
+  const pivot = { legR: null, legL: null, armR: null, armL: null, head: null };
   parts.forEach((p, i) => { if (pivot[cls[i]] === null && cls[i] in pivot) pivot[cls[i]] = [p.M[0], p.M[1], p.M[2]]; });
   const group = parts.map((p, i) => {
     const k = cls[i];
     if (k === 'legR' || k === 'legL' || k === 'armR' || k === 'armL') return k;
-    if (k === 'hips' || k === 'torso' || k === 'head') return 'body';
+    if (k === 'head') return 'head';
+    if (k === 'hips' || k === 'torso') return 'body';
     const cx = (p.bb[0] + p.bb[3]) / 2, cy = (p.bb[1] + p.bb[4]) / 2;
     if (k === 'hand') return cx < 0 ? 'armR' : 'armL';
     // held things sit out beside the body between shoulder and knee; hair, helmets, capes stay on the body
@@ -381,16 +382,17 @@ function bakeFigure(cardName, subName) {
     const cz = (p.bb[2] + p.bb[5]) / 2;
     if (cy > -4 && cy < 60 && (Math.abs(cx) > 17 || cz < -14) && !/^(4524|50231|522|4523|3838|2524)/.test(p.name)) return (cx < 0 && pivot.armR) ? 'armR' : (pivot.armL ? 'armL' : 'body');
     if (cy > 60) return 'drop'; // base plates under the feet
+    if (p.bb[4] < -20 && Math.abs(cx) < 14) return 'head'; // hair, helmets, crowns ride on the head
     return 'body';
   });
   const fin = finish(col, { cull: false });
-  const by = { body: [], legR: [], legL: [], armR: [], armL: [] };
+  const by = { body: [], legR: [], legL: [], armR: [], armL: [], head: [] };
   for (const T of fin.tris) { const g = T.part >= 0 ? group[T.part] : 'body'; if (by[g]) by[g].push(T); }
   // feet level: lowest point of the legs (LDraw y down => max y)
   let feet = -1e9; for (const g of ['legR', 'legL', 'body']) for (const T of by[g]) for (let k = 1; k < 9; k += 3) if (T.v[k] > feet) feet = T.v[k];
   const out = { feet: Math.round(feet * 10) / 10, piv: {} };
   out.body = pack(by.body, [0, feet, 0], 1);
-  for (const g of ['legR', 'legL', 'armR', 'armL']) {
+  for (const g of ['legR', 'legL', 'armR', 'armL', 'head']) {
     if (!by[g].length || !pivot[g]) { out[g] = null; continue; }
     out[g] = pack(by[g], pivot[g], 1);
     out.piv[g] = [-pivot[g][2], pivot[g][0], feet - pivot[g][1]].map(x => Math.round(x * 10) / 10); // engine axes, relative to feet

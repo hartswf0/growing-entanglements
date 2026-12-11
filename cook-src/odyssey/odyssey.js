@@ -5,18 +5,18 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const css = `
-  #lensPuck,#lensTint,#cookAct,#btnCodex,#codex,#mind,#cookEpilogue{display:none!important}
+  #lensPuck,#lensTint,#cookAct,#btnCodex,#codex,#mind,#cookEpilogue,#topLeftPov,#topRightSys,#bottomLeftTelegraph,#hudOverlayCanvas,#mobBtnFiveFires,.mob-mini-row,#nationCrestCanvas,#mpScoreBanner{display:none!important}
   .ody{position:absolute;z-index:15;color:#f3ead8;font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;pointer-events:none}
-  #odyObj{left:12px;top:50px;max-width:min(340px,calc(100vw - 170px));background:rgba(12,18,26,.82);border-left:3px solid #d9a441;border-radius:0 10px 10px 0;padding:8px 12px 9px}
+  #odyObj{left:12px;top:12px;max-width:min(340px,calc(100vw - 170px));background:rgba(12,18,26,.82);border-left:3px solid #d9a441;border-radius:0 10px 10px 0;padding:8px 12px 9px}
   #odyObj b{display:block;font:600 11px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#d9a441;margin-bottom:3px}
   #odyObj i{display:block;font-style:normal;font-size:11px;opacity:.7;margin-top:3px}
   #odySub{left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:min(680px,calc(100vw - 28px));text-align:center;font:15px/1.4 Georgia,"Times New Roman",serif;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8);opacity:0;transition:opacity .35s}
   #odySub.on{opacity:1}#odySub em{color:#e8c36a;font-style:normal}
-  #odyMapWrap{right:12px;top:50px;width:132px;height:132px;border-radius:50%;overflow:hidden;border:2px solid rgba(217,164,65,.75);box-shadow:0 4px 14px rgba(0,0,0,.5);background:#0d2233}
-  #odyMap{width:132px;height:132px;display:block}
-  #odyWrath{right:12px;top:188px;width:132px;text-align:center;font-size:11px;letter-spacing:.06em}
+  #odyMapWrap{right:12px;top:12px;width:104px;height:104px;border-radius:50%;overflow:hidden;border:2px solid rgba(217,164,65,.75);box-shadow:0 4px 14px rgba(0,0,0,.5);background:#0d2233}
+  #odyMap{width:104px;height:104px;display:block}
+  #odyWrath{right:12px;top:156px;width:104px;text-align:center;font-size:11px;letter-spacing:.06em}
   #odyWrath span{font-size:15px;letter-spacing:2px;color:#6fd3e0}#odyWrath span.off{opacity:.22}
-  #odyMeter{left:50%;top:50px;transform:translateX(-50%);width:min(300px,46vw);text-align:center;font-size:11px;letter-spacing:.08em;display:none}
+  #odyMeter{left:50%;top:14px;transform:translateX(-50%);width:min(300px,46vw);text-align:center;font-size:11px;letter-spacing:.08em;display:none}
   #odyMeter div{height:9px;border-radius:5px;background:rgba(10,16,24,.8);border:1px solid rgba(255,255,255,.35);overflow:hidden;margin-bottom:3px}
   #odyMeter div u{display:block;height:100%;width:0;background:linear-gradient(90deg,#8e6bd8,#f08ab4)}
   #odyAct{left:50%;bottom:104px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:none;padding:9px 18px;border-radius:22px;border:1.2px solid #d9a441;background:rgba(12,18,26,.88);font:italic 14px Georgia,serif;color:#f3ead8}
@@ -28,7 +28,15 @@
   #odyCard p{margin:0 0 14px;font-size:13.5px;line-height:1.5}
   #odyCard button{pointer-events:auto;cursor:pointer;padding:9px 22px;border-radius:20px;border:1px solid #d9a441;background:rgba(217,164,65,.16);color:#f3ead8;font:600 13px -apple-system,sans-serif}
   #odyFx{position:absolute;inset:0;z-index:12;pointer-events:none}
-  @media (max-width:860px){#odyObj{top:46px;font-size:12px;max-width:calc(100vw - 132px)}#odyMapWrap{width:104px;height:104px;top:46px;right:8px}#odyMap{width:104px;height:104px}#odyWrath{top:154px;right:8px;width:104px}#odySub{bottom:168px;font-size:13.5px}#odyAct{bottom:206px}#odyMeter{top:158px}}`;
+  #odyBtns{right:12px;top:122px;width:104px;display:flex;justify-content:center;gap:8px;pointer-events:auto}
+  #odyBtns button,#odyTouch button{cursor:pointer;border:1px solid rgba(217,164,65,.55);background:rgba(12,18,26,.72);color:#f3ead8;font:600 12px/1 -apple-system,sans-serif}
+  #odyBtns button{width:26px;height:26px;border-radius:50%;padding:0}
+  #odyMode{left:12px;bottom:12px;font-size:11px;letter-spacing:.05em;opacity:.62;text-shadow:0 1px 2px #000}
+  #odyMode b{color:#e8c36a;font-weight:600}
+  #odyTouch{right:14px;bottom:214px;display:none;flex-direction:column;gap:8px;pointer-events:auto}
+  #odyTouch button{padding:9px 12px;border-radius:18px;min-width:74px;letter-spacing:.06em}
+  @media (pointer:coarse){#odyTouch{display:flex}#odyMode{display:none}}
+  @media (max-width:860px){#odyObj{top:10px;font-size:12px;max-width:calc(100vw - 122px)}#odyMapWrap{width:88px;height:88px;top:10px;right:8px}#odyMap{width:88px;height:88px}#odyBtns{top:104px;right:8px;width:88px}#odyWrath{top:136px;right:8px;width:88px}#odySub{bottom:168px;font-size:13.5px}#odyAct{bottom:206px}#odyMeter{top:176px}}`;
 
   const LAND = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 'ASHORE puts you on the beach' : 'E to go ashore';
   let M, F, G = null, wrap, fx, fxc, map, mapc, mapImg = null, mapT = 0, last = 0, subT = 0;
@@ -37,7 +45,7 @@
   const obj = (title, text, hint) => { $('odyObj').innerHTML = '<b>' + title + '</b>' + text + (hint ? '<i>' + hint + '</i>' : ''); };
   const act = (label, fn) => { const e = $('odyAct'); if (!label) { e.style.display = 'none'; G.act = null; return; } if (G.actLabel !== label) { e.textContent = label + (wrap.clientWidth > 860 ? ' · Q' : ''); G.actLabel = label; } e.style.display = 'block'; G.act = fn; };
   const meter = (label, v) => { const e = $('odyMeter'); if (label == null) { e.style.display = 'none'; return; } e.style.display = 'block'; e.firstChild.firstChild.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; e.lastChild.textContent = label; };
-  const card = (h1, h2, p, btn, fn) => { const e = $('odyCard'); e.innerHTML = '<div><h1>' + h1 + '</h1><h2>' + h2 + '</h2><p>' + p + '</p><button type="button">' + btn + '</button></div>'; e.classList.add('on'); e.querySelector('button').onclick = () => { e.classList.remove('on'); try { M.sound.unlock(); } catch (_e) {} if (fn) fn(); }; };
+  const card = (h1, h2, p, btn, fn) => { const e = $('odyCard'); e.innerHTML = '<div><h1>' + h1 + '</h1><h2>' + h2 + '</h2><p>' + p + '</p><button type="button">' + btn + '</button></div>'; e.classList.add('on'); e.querySelector('button').onclick = () => { e.classList.remove('on'); try { M.sound.unlock(); } catch (_e) {} music.on = true; if (fn) fn(); }; };
   const me = () => M.shore.active ? M.shore : M.player;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const ashoreAt = (s) => M.shore.active && dist(M.shore, s) < 420;
@@ -58,7 +66,7 @@
   }
   function setup() {
     const lf = findLandfalls(), names = ['Troy', 'Isle of the Cyclopes', 'Aeaea', 'The Sirens’ Rock', 'Ithaca'];
-    G = { step: 0, m: 0, t: 0, wrath: 0, wrathT: 0, sites: [], act: null, actLabel: '', heard: 0, allure: 0, kills0: 0, landed: false };
+    G = { step: 0, m: 0, t: 0, wrath: 0, wrathT: 0, sites: [], act: null, actLabel: '', heard: 0, allure: 0, kills0: 0, landed: false, weapon: 'bow', arrows: [], shot: null, cut: null };
     for (let i = 0; i < 5; i++) { const p = lf[i] || lf[lf.length - 1]; const s = p && F0().addSite(p.x, p.y, names[i], i === 0 || i === 4); G.sites.push(s || null); }
     G.ok = G.sites.every(Boolean);
     if (G.ok) { dress(); const t = G.sites[0], P = M.player; P.x = t.x + Math.cos(t.sea) * 250; P.y = t.y + Math.sin(t.sea) * 250; P.vx = P.vy = 0; P.angle = t.sea + Math.PI; } // the story opens off the Trojan beach
@@ -69,6 +77,104 @@
   function direct(site, fn) { for (let i = 0; i < site.agents.length; i++) { const a = site.agents[i]; if (!a.alive) continue; a.hold = 2; a.busy = 2; fn(a, i); } }
   function hideAll(site, keep) { direct(site, (a) => { if (!keep || !keep(a)) a.hidden = true; }); }
   function stand(a, x, y, clip, face) { a.hidden = false; const d = Math.hypot(x - a.x, y - a.y); a.x += (x - a.x) * 0.2; a.y += (y - a.y) * 0.2; a.tx = a.x; a.ty = a.y; a.hx = a.x; a.hy = a.y; a.act = 0; a.moving = d > 1.5 ? 0.6 : 0; if (d > 1.5) a.stride += 0.3; if (face != null) a.face = face; a.fig = Object.assign(a.fig || {}, { clip }); }
+
+  // ---------------------------------------------------------------- sound: synthesised effects on the engine's audio graph, music beds from the kit
+  const sfx = (() => {
+    let nb = null;
+    const C = () => (M && M.sound.ctx && !M.sound.muted) ? M.sound.ctx : null;
+    const dst = (c) => M.sound.master || c.destination;
+    function tone(type, f0, f1, dur, vol, delay, vib) {
+      const c = C(); if (!c) return; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = vib; lg.gain.value = f0 * 0.06; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur); }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.012, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dst(c)); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function hiss(f0, f1, q, dur, vol, delay, kind) {
+      const c = C(); if (!c) return; const t = c.currentTime + (delay || 0);
+      if (!nb) { nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; n.loop = true;
+      f.type = kind || 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      n.connect(f); f.connect(g); g.connect(dst(c)); n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.02);
+    }
+    return {
+      draw() { hiss(260, 820, 7, 0.3, 0.05); tone('sawtooth', 62, 92, 0.3, 0.025); },                                  // horn and sinew creaking as it bends
+      loose() { tone('triangle', 196, 82, 0.42, 0.26); tone('sine', 392, 170, 0.1, 0.09); hiss(1200, 4200, 1.1, 0.24, 0.14); },   // string, then the shaft through air
+      thud() { tone('sine', 150, 48, 0.16, 0.4); hiss(700, 180, 0.9, 0.08, 0.22, 0, 'lowpass'); },
+      stick() { tone('triangle', 700, 240, 0.05, 0.07); hiss(2600, 700, 2, 0.06, 0.09); },
+      swing() { hiss(420, 2800, 1.6, 0.2, 0.24); },
+      clang() { for (const f of [523, 1318, 2093, 3170, 4410]) tone('sine', f, f * 0.992, 0.55, 0.05); hiss(5200, 7000, 3, 0.04, 0.16); },
+      hoof(v) { tone('sine', 98, 52, 0.075, 0.34 * v); hiss(1100, 260, 1.1, 0.045, 0.14 * v, 0, 'lowpass'); },
+      whinny() { tone('sawtooth', 820, 1480, 0.16, 0.05, 0, 0); tone('sawtooth', 1480, 520, 0.55, 0.06, 0.16, 11); hiss(900, 2400, 2, 0.5, 0.03, 0.1); },
+      oar() { hiss(380, 1500, 0.7, 0.55, 0.06); tone('sine', 84, 60, 0.14, 0.07, 0.04); },
+      tick() { tone('square', 1200, 900, 0.03, 0.04); }
+    };
+  })();
+  const BED = 'https://hartswf0.github.io/tractor-dce-gyo/odyssey/take/bed/bronze-council-';
+  const music = { on: false, el: null, cur: 0, want: 0, vol: 0,
+    tick(dt) {
+      if (!this.on) return;
+      if (this.want !== this.cur) { this.vol -= dt * 0.4; if (this.vol <= 0) { this.cur = this.want; if (this.el) { try { this.el.pause(); } catch (_e) {} this.el = null; } if (this.cur) { try { const a = new Audio(BED + String(this.cur).padStart(2, '0') + '.ogg'); a.loop = true; a.volume = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); this.el = a; } catch (_e) {} } this.vol = 0; } }
+      else if (this.vol < 0.32) this.vol = Math.min(0.32, this.vol + dt * 0.12);
+      if (this.el) { this.el.volume = Math.max(0, Math.min(1, this.vol)); this.el.muted = !!M.sound.muted; }
+    } };
+
+  // ---------------------------------------------------------------- the hero ashore: bow, sword, horse
+  const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const pose = () => M.shore.pose || (M.shore.pose = { bow: 0, swing: 0, ride: 0 });
+  function eachFoe(fn) { for (const s of G.sites) { if (!s || dist(s, M.shore) > 700) continue; for (const a of s.agents) if (a.alive && !a.hidden) fn(a, s); } }
+  function assist(tx, ty) { // loose at a person, not at the ground beside them
+    const p = M.shore; let best = null, bd = 1e9;
+    eachFoe((a) => { const d = Math.hypot(a.x - tx, a.y - ty); if (d < 18 && d < bd) { bd = d; best = a; } });
+    if (!best && COARSE) eachFoe((a) => { const d = dist(a, p); let da = Math.atan2(a.y - p.y, a.x - p.x) - p.facing; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (d < 150 && Math.abs(da) < 0.7 && d < bd) { bd = d; best = a; } });
+    return best ? { x: best.x, y: best.y, ag: best } : { x: tx, y: ty };
+  }
+  function fire(tx, ty) {
+    const p = M.shore; if (!p.active || p.concealed || !G) return 0.25;
+    if (G.weapon === 'bow') { const tg = assist(tx, ty); G.shot = { t: 0, x: tg.x, y: tg.y, ag: tg.ag || null, out: false }; p.facing = Math.atan2(tg.y - p.y, tg.x - p.x); sfx.draw(); return 0.9; }
+    G.cut = { t: 0, hit: false }; p.facing = Math.atan2(ty - p.y, tx - p.x); sfx.swing(); return 0.5;
+  }
+  function loose(from, tx, ty, spread, ag) {
+    const z0 = Math.max(0, M.elev(from.x, from.y, 1)) + 3.0, x1 = tx + (Math.random() - 0.5) * spread, y1 = ty + (Math.random() - 0.5) * spread;
+    const d = Math.max(4, Math.hypot(x1 - from.x, y1 - from.y)), T = d / 165, g = 55, z1 = Math.max(0, M.elev(x1, y1, 1)) + 2.2;
+    G.arrows.push({ x: from.x, y: from.y, z: z0, vx: (x1 - from.x) / T, vy: (y1 - from.y) / T, vz: (z1 - z0) / T + 0.5 * g * T, g, life: 9, stuck: false, ag: ag || null });
+    if (G.arrows.length > 36) G.arrows.shift();
+  }
+  function combat(dt) {
+    const p = M.shore, ps = pose();
+    if (p.active !== G.wasAshore) { G.wasAshore = p.active; try { M.cam.setTier(p.active ? 3 : 2); } catch (_e) {} } // close behind the hero on land, the masthead at sea
+    if (!p.active || p.concealed) { ps.bow = ps.swing = 0; if (ps.ride) ps.ride = 0; G.shot = G.cut = null; }
+    const sh = G.shot;
+    if (sh) {
+      sh.t += dt; ps.bow = sh.out ? Math.max(0.01, 1 - (sh.t - 0.3) / 0.16) : Math.min(1, sh.t / 0.3);
+      if (!sh.out && sh.t >= 0.3) { sh.out = true; sfx.loose(); loose(p, sh.x, sh.y, 1.5, sh.ag); const sq = p.squad || []; for (let m = 0; m < Math.min(2, sq.length); m++) { sq[m].pose = { bow: 1 }; sq[m].facing = Math.atan2(sh.y - sq[m].y, sh.x - sq[m].x); loose(sq[m], sh.x, sh.y, 9); } }
+      if (sh.t > 0.5) { G.shot = null; ps.bow = 0; for (const q of p.squad || []) q.pose = null; }
+    }
+    const cut = G.cut;
+    if (cut) {
+      cut.t += dt; ps.swing = Math.min(1, cut.t / 0.3);
+      if (cut.t < 0.14) { p.x += Math.cos(p.facing) * dt * 16; p.y += Math.sin(p.facing) * dt * 16; }
+      if (!cut.hit && cut.t >= 0.13) { cut.hit = true; const hits = []; eachFoe((a) => { const d = dist(a, p); let da = Math.atan2(a.y - p.y, a.x - p.x) - p.facing; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (d < (ps.ride ? 12 : 9) && Math.abs(da) < 1.25) hits.push(a); }); if (hits.length) { sfx.clang(); sfx.thud(); hits.sort((u, v) => dist(u, p) - dist(v, p)); for (const a of hits.slice(0, 2)) F0().onGunfire(a.x, a.y, false, 1.6); } }
+      if (cut.t > 0.38) { G.cut = null; ps.swing = 0; }
+    }
+    for (let i = G.arrows.length - 1; i >= 0; i--) {
+      const a = G.arrows[i]; a.life -= dt; if (a.life <= 0) { G.arrows.splice(i, 1); continue; }
+      if (a.stuck) continue;
+      if (a.ag && a.ag.alive) { const sp = Math.hypot(a.vx, a.vy), dx = a.ag.x - a.x, dy = a.ag.y - a.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 5); a.vx += (dx / d * sp - a.vx) * k; a.vy += (dy / d * sp - a.vy) * k; } // a good archer leads the target
+      a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; a.vz -= a.g * dt;
+      const gz = Math.max(0, M.elev(a.x, a.y, 1)); let hit = null;
+      if (a.z < gz + 5) eachFoe((f) => { if (!hit && Math.hypot(f.x - a.x, f.y - a.y) < 3.4) hit = f; });
+      if (hit) { sfx.thud(); F0().onGunfire(hit.x, hit.y, false, 1.3); G.arrows.splice(i, 1); }
+      else if (a.z <= gz + 0.3) { a.stuck = true; a.z = gz + 0.3; a.life = Math.min(a.life, 6); sfx.stick(); }
+    }
+    // hooves, oars
+    if (ps.ride) { const v = Math.hypot(p.vx, p.vy); G.hoofT = (G.hoofT || 0) - dt * (v / 46); if (v > 8 && G.hoofT <= 0) { G.hoofN = ((G.hoofN || 0) + 1) % 3; G.hoofT = G.hoofN === 2 ? 0.28 : 0.13; sfx.hoof(G.hoofN === 0 ? 1 : 0.7); } }
+    if (!p.active && Math.hypot(M.player.vx, M.player.vy) > 4) { G.oarT = (G.oarT || 0) - dt; if (G.oarT <= 0) { G.oarT = 2.03; sfx.oar(); } }
+    const md = $('odyMode'); if (md) { const txt = p.active ? '<b>' + (G.weapon === 'bow' ? 'BOW' : 'SWORD') + '</b> · R ' + (G.weapon === 'bow' ? 'sword' : 'bow') + ' · H ' + (ps.ride ? 'dismount' : 'horse') + ' · Shift run · E boat' : 'WASD steer · E land · V view'; if (G.modeTxt !== txt) { G.modeTxt = txt; md.innerHTML = txt; } }
+  }
+  function swapWeapon() { if (!G) return; G.weapon = G.weapon === 'bow' ? 'sword' : 'bow'; sfx.tick(); const b = $('odyWpn'); if (b) b.textContent = G.weapon === 'bow' ? 'BOW' : 'SWORD'; }
+  function toggleHorse() { if (!G || !M.shore.active || M.shore.concealed) return; const ps = pose(); ps.ride = ps.ride ? 0 : 1; if (ps.ride) sfx.whinny(); else sfx.tick(); const b = $('odyHrs'); if (b) b.textContent = ps.ride ? 'WALK' : 'HORSE'; }
 
   // ---------------------------------------------------------------- the built world: LEGO sets from the Odyssey kit, placed on the landfalls
   const inland = (s, d, side) => { const a = s.sea + Math.PI, c = Math.cos(a), n = Math.sin(a); return { x: s.x + c * d - n * (side || 0), y: s.y + n * d + c * (side || 0) }; };
@@ -98,6 +204,7 @@
     if (G.troy) { const h = G.horse || G.troy.beach; if (Math.abs(h.x - c.x) < 1900 && Math.abs(h.y - c.y) < 1900) B.push('horse', h.x, h.y, z(h.x, h.y) + 0.2 + (G.horseRock || 0) * Math.abs(Math.sin(t * 5)) * 0.25, 1, G.troy.yaw - Math.PI / 2, 0, (G.horseRock || 0) * Math.sin(t * 2.5) * 0.02, 1, 1, 1, a); }
     if (G.fires) for (const f of G.fires) B.push('fire', f.x, f.y, z(f.x, f.y) + f.h, 2.2 + Math.sin(t * 9 + f.x) * 0.5, t * 3 + f.x, 0, 0, 1.4, 1.2, 1, a);
     if (G.greeks) for (const g of G.greeks) B.human(g.x, g.y, z(g.x, g.y), g.face, 1, t * 9 + g.i, 1, g.i % 3 === 0, { mf: ['menelaus', 'eurylochus', 'sailor', 'elpenor'][g.i % 4], clip: 'jog' }, a, t);
+    for (const ar of G.arrows) B.push('arrow', ar.x, ar.y, ar.z, 0.62, Math.atan2(ar.vy, ar.vx), -Math.atan2(ar.vz, Math.hypot(ar.vx, ar.vy)), 0, 1, 1, 1, a);
     if (!m || !G.started) return;
     const s = G.sites[m.site];
     if (G.m === 1 && G.giant) { const g = G.giant; B.push('giant', g.x, g.y, z(g.x, g.y) + Math.abs(Math.sin(g.stride)) * 0.5, 2.6, g.face + Math.PI / 2, 0, Math.sin(g.stride) * 0.07, 1, 1, 1, a); }
@@ -106,7 +213,7 @@
 
   // Book VIII (the song of Demodocus) and Book IV (what Menelaus saw from inside)
   const TROY = {
-    title: 'The Wooden Horse', book: 'Books IV & VIII', site: 0,
+    title: 'The Wooden Horse', book: 'Books IV & VIII', site: 0, bed: 8,
     brief: 'Ten years under this wall and the wall still stands. So Epeius has built a horse of pine, the fleet has made a show of sailing home, and you and the picked men are to be inside it when the Trojans come down to the beach.',
     start(s) { G.step = 0; G.horse = { x: G.troy.beach.x, y: G.troy.beach.y }; G.dragT = 0; G.calls = 0; G.urge = 0; G.fires = null; G.greeks = null; G.horseRock = 0; M.shore.concealed = false; M.weather.forceDark = 0;
       G.helen = s.agents.find(a => a.role === 1) || s.agents[1]; G.helen.fig = { mf: 'helen', clip: '' }; },
@@ -176,7 +283,7 @@
   const MISSIONS = [
     TROY,
     { // Book IX
-      title: 'Nobody’s Escape', book: 'Book IX', site: 1,
+      title: 'Nobody’s Escape', book: 'Book IX', site: 1, bed: 9,
       brief: 'The Cyclops has eaten six of your men and rolled a stone across the door. You have put out his eye. Now get the rest out past him.',
       start(s) { const g = s.agents.find(a => a.role === 3) || s.agents[0]; G.giant = g; g.fig = { clip: '' }; g.x = s.hx; g.y = s.hy; G.heardAt = null; G.step = 0; G.heard = 0; },
       tick(s, dt) {
@@ -202,7 +309,7 @@
       }
     },
     { // Book X
-      title: 'Swine & Dine', book: 'Book X', site: 2,
+      title: 'Swine & Dine', book: 'Book X', site: 2, bed: 10,
       brief: 'Half the crew went up to the house in the trees and did not come back. Eurylochus says the lady there keeps pigs that used to be sailors.',
       start(s) { G.step = 0; G.circe = s.agents.find(a => a.role === 0) || s.agents.find(a => a.role === 2) || s.agents[0]; G.circe.fig = { mf: 'circe', clip: 'idle-foldarms' }; const ia = Math.atan2(s.hy - s.y, s.hx - s.x) + 1.1; G.moly = { x: s.x + Math.cos(ia) * 120, y: s.y + Math.sin(ia) * 120 }; },
       tick(s, dt) {
@@ -218,7 +325,7 @@
       }
     },
     { // Book XII
-      title: 'Song of the Sirens', book: 'Book XII', site: 3, atSea: true,
+      title: 'Song of the Sirens', book: 'Book XII', site: 3, atSea: true, bed: 12,
       brief: 'Wax in the crew’s ears. You at the mast, tied, because you want to hear it. Hold the course past the rock whatever the song does to the helm.',
       start(s) { G.step = 0; G.allure = 0; const sa = s.sea, px = -Math.sin(sa), py = Math.cos(sa); const off = { x: s.x + Math.cos(sa) * 330, y: s.y + Math.sin(sa) * 330 }; G.gateA = { x: off.x + px * 780, y: off.y + py * 780 }; G.gateB = { x: off.x - px * 780, y: off.y - py * 780 }; if (dist(M.player, G.gateB) < dist(M.player, G.gateA)) { const t = G.gateA; G.gateA = G.gateB; G.gateB = t; } },
       tick(s, dt) {
@@ -236,7 +343,7 @@
       }
     },
     { // Books XXI–XXII
-      title: 'Nostos', book: 'Books XXI–XXII', site: 4,
+      title: 'Nostos', book: 'Books XXI–XXII', site: 4, bed: 21,
       brief: 'Twenty years. A hundred and eight suitors are eating your herds and courting your wife. They think you are a beggar. You have just strung the bow.',
       start(s) { G.step = 0; G.kills0 = s.dead; G.pen = s.agents.find(a => a.role === 1) || s.agents[1]; G.pen.fig = { mf: 'penelope', clip: 'idle-listening' }; },
       tick(s, dt) {
@@ -274,6 +381,8 @@
     // Poseidon's anger shows in the weather and fades with time
     if (G.wrathT > 0) { G.wrathT -= dt; if (G.wrathT <= 0 && G.wrath > 0) { G.wrath--; G.wrathT = 70; } }
     const W = M.weather; W.targetSwell = Math.max(W.targetSwell, 0.86 + G.wrath * 0.4); if (G.wrath >= 3) W.targetRain = Math.max(W.targetRain, 0.3 * (G.wrath - 2));
+    combat(dt); music.want = G.started && MISSIONS[G.m] ? MISSIONS[G.m].bed || 1 : 1; music.tick(dt);
+    $('odyWrath').style.display = G.wrath > 0 ? 'block' : 'none';
     $('odyWrath').innerHTML = 'POSEIDON<br>' + [0, 1, 2, 3, 4].map(i => '<span class="' + (i < G.wrath ? '' : 'off') + '">ψ</span>').join('');
     F.cookHp = Math.max(F.cookHp, 1);
     const m = MISSIONS[G.m];
@@ -294,6 +403,7 @@
   function drawFx() {
     const [vw, vh] = M.view(); if (fx.width !== vw || fx.height !== vh) { fx.width = vw; fx.height = vh; }
     fxc.clearRect(0, 0, vw, vh);
+    if (M.shore.active && !M.shore.concealed && !COARSE && M.aim) { const ax = M.aim.wx, ay = M.aim.wy, pr = M.project(ax, ay, Math.max(0, M.elev(ax, ay, 1)) + 0.6); if (isFinite(pr[0])) { fxc.strokeStyle = 'rgba(243,234,216,.85)'; fxc.lineWidth = 1.5; fxc.beginPath(); fxc.arc(pr[0], pr[1], G.weapon === 'bow' ? 7 : 11, 0, 7); fxc.stroke(); fxc.beginPath(); fxc.arc(pr[0], pr[1], 1.2, 0, 7); fxc.fillStyle = '#f3ead8'; fxc.fill(); } }
     const k = G.mark; if (!k) return;
     const pr = M.project(k.x, k.y, Math.max(0, M.elev(k.x, k.y, 1)) + 10), d = dist(me(), k);
     let x = pr[0], y = pr[1]; const off = !(x > 20 && x < vw - 20 && y > 60 && y < vh - 80) || !isFinite(x);
@@ -338,7 +448,16 @@
     fx = mk('canvas', 'odyFx'); fxc = fx.getContext('2d');
     mk('div', 'odyObj', 'ody'); mk('div', 'odySub', 'ody'); mk('div', 'odyMeter', 'ody', '<div><u></u></div><span></span>');
     const mw = mk('div', 'odyMapWrap', 'ody'); map = document.createElement('canvas'); map.id = 'odyMap'; map.width = map.height = 264; mw.appendChild(map); mapc = map.getContext('2d');
-    mk('div', 'odyWrath', 'ody'); mk('div', 'odyCard', 'ody');
+    mk('div', 'odyWrath', 'ody'); mk('div', 'odyCard', 'ody'); mk('div', 'odyMode', 'ody');
+    const stop = (e) => { e.stopPropagation(); };
+    const bt = mk('div', 'odyBtns', 'ody', '<button type="button" id="odyView" title="Change view (V)">◎</button><button type="button" id="odySnd" title="Sound (M)">♪</button><button type="button" id="odyHelp" title="Controls">?</button>');
+    const tc = mk('div', 'odyTouch', 'ody', '<button type="button" id="odyWpn">BOW</button><button type="button" id="odyHrs">HORSE</button>');
+    for (const el of [bt, tc]) { el.addEventListener('pointerdown', stop); el.addEventListener('touchstart', stop, { passive: true }); el.addEventListener('mousedown', stop); }
+    $('odyView').onclick = () => { const c = M.cam; c.setTier(c.tier >= 3 ? 1 : c.tier + 1); };
+    $('odySnd').onclick = () => { M.sound.unlock(); M.sound.toggle(); $('odySnd').style.opacity = M.sound.muted ? 0.4 : 1; };
+    $('odyHelp').onclick = () => card('CONTROLS', COARSE ? 'touch' : 'keyboard and mouse', COARSE ? 'Stick: steer the galley, or walk.<br>ASHORE: land, and go back aboard at the boat.<br>FIRE: loose an arrow or swing. BOW / SWORD swaps.<br>HORSE: mount and dismount.<br>◎ changes the view.' : 'WASD: steer the galley, or walk. Shift runs.<br>E: land, and go back aboard at the boat.<br>Mouse aims. Click, Space or F: loose an arrow or swing.<br>R: bow / sword. H: horse. Q: the action on screen.<br>V or 1–4: view. M: sound.', 'Back');
+    $('odyWpn').onclick = swapWeapon; $('odyHrs').onclick = toggleHorse;
+    window.addEventListener('keydown', (e) => { if (e.repeat || !G) return; if (e.code === 'KeyR') swapWeapon(); else if (e.code === 'KeyH') { e.stopImmediatePropagation(); toggleHorse(); } }, true);
     const ab = mk('button', 'odyAct', 'ody'); ab.type = 'button';
     const fire = (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } if (G && G.act) { const f = G.act; G.act = null; G.actLabel = ''; f(); } };
     ab.addEventListener('click', fire); ab.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -346,7 +465,7 @@
     requestAnimationFrame(frame);
   }
   window.OdysseyGame = {
-    push3D,
+    push3D, fire,
     onDeath(site) { if (!G) return; say('Athena', 'Not here. Not like this. Again.'); const s = site || G.sites[4]; M.shore.x = s.x; M.shore.y = s.y; M.shore.vx = M.shore.vy = 0; if (G.m === 4 && G.step === 1) G.step = 0; },
     state() { return G; }, missions: MISSIONS
   };
